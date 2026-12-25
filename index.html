@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Verwandel-Versteck</title>
+<meta name="description" content="Verstecken spielen in fotorealistischen Maps: Gegenstand anvisieren, speichern, verwandeln – und als Letzter gefunden werden.">
+<meta name="claude:search" content="Verstecken Spiel Prop Hunt Mehrspieler 3D Verwandeln Gegenstände Sucher Verstecker">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh.js","n8ao":"./vendor/n8ao.js"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="-1" aria-label="Spielansicht"></canvas>
+
+<div id="hud" hidden>
+  <div id="top"><span id="role"></span><strong id="clock">0:00</strong><span id="left"></span></div>
+  <div id="cross"><i></i></div>
+  <p id="hint"></p>
+  <div id="labels"></div>
+  <ul id="feed" aria-live="polite"></ul>
+  <div id="slots" role="toolbar" aria-label="Gespeicherte Gegenstände"></div>
+  <div id="keys"></div>
+  <div id="touch">
+    <div id="stick"><b></b></div>
+    <div id="btns">
+      <button data-act="save" class="h">Speichern</button><button data-act="morph" class="h main">Verwandeln</button><button data-act="human" class="h">Mensch</button><button data-act="rot" class="h">Drehen</button><button data-act="whistle" class="h">Pfeifen</button>
+      <button data-act="fire" class="s main">Fangen</button><button data-act="light" class="s">Lampe</button><button data-act="jump">Springen</button>
+    </div>
+  </div>
+  <button id="menuBtn" aria-label="Menü">☰</button>
+</div>
+
+<div id="blind" hidden><div><h2>Augen zu!</h2><p id="blindNum">45</p><p>Die anderen verwandeln und verstecken sich gerade.</p><ul><li>Achte auf Gegenstände, die nicht an ihren Platz passen.</li><li>Fehlgriffe kosten 5 Sekunden.</li><li>Alle 45 Sekunden müssen die Verstecker pfeifen. Hör genau hin!</li></ul></div></div>
+
+<div id="load" hidden><div class="pic"></div><div class="box"><h2 id="loadTitle"></h2><div class="bar"><i></i></div><p id="loadText">Wird geladen</p></div></div>
+
+<main id="menu">
+  <section id="start">
+    <header><h1>Verwandel-Versteck</h1><p>Schau einen Gegenstand an, speichere ihn, verwandle dich. Wer zuletzt gefunden wird, gewinnt.</p></header>
+    <div class="cols">
+      <form id="who" class="card" onsubmit="return false">
+        <label for="name">Dein Name</label><input id="name" maxlength="14" autocomplete="nickname" placeholder="Name eingeben">
+        <span class="lab" id="avl">Deine Figur</span><div id="avatars" role="radiogroup" aria-labelledby="avl"></div>
+      </form>
+      <div class="card" id="go">
+        <button id="create" class="big">Raum erstellen</button>
+        <div class="join"><label for="code">Code vom Mitspieler</label><div class="row"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button id="join">Beitreten</button></div></div>
+        <div class="solo"><span class="lab">Allein ausprobieren</span><div class="row"><button id="soloSeek">Suchen üben</button><button id="soloHide">Verstecken üben</button></div></div>
+        <p id="msg" role="alert"></p>
+      </div>
+    </div>
+    <footer><button id="how" class="link">Steuerung und Regeln</button><button id="set" class="link">Einstellungen</button><a href="CREDITS.md" target="_blank" rel="noopener">Bildquellen</a></footer>
+  </section>
+
+  <section id="lobby" hidden>
+    <header class="lh"><div><span class="lab">Raumcode</span><h1 id="lcode">ABCD</h1></div><div class="row"><button id="share">Link kopieren</button><button id="leave">Verlassen</button></div></header>
+    <div class="cols">
+      <div class="card"><h2>Spieler <span id="pcount"></span></h2><ul id="players"></ul><p id="wait"></p></div>
+      <div class="card grow"><h2>Map</h2><div id="maps" role="radiogroup" aria-label="Map"></div>
+        <div class="opts"><label>Sucher<select id="oSeeker"></select></label><label>Verstecken<select id="oHide"><option value="30">30 s</option><option value="45">45 s</option><option value="60">60 s</option><option value="90">90 s</option></select></label><label>Suchen<select id="oSeek"><option value="120">2 min</option><option value="180">3 min</option><option value="240">4 min</option><option value="360">6 min</option><option value="600">10 min</option></select></label></div>
+        <button id="begin" class="big">Runde starten</button></div>
+    </div>
+  </section>
+</main>
+
+<div id="end" hidden><div class="box"><span class="lab" id="endWhy"></span><h2 id="endTitle"></h2><ol id="endList"></ol><div class="row"><button id="again" class="big">Nächste Runde</button><button id="toLobby">Zur Lobby</button></div><p id="endWait"></p></div></div>
+
+<div id="pause" hidden><div class="box"><h2>Pause</h2><button id="resume" class="big">Weiterspielen</button><div class="row"><button id="pSet">Einstellungen</button><button id="pHow">Steuerung</button><button id="pLeave">Verlassen</button></div></div></div>
+
+<dialog id="dSet"><h2>Einstellungen</h2>
+  <label>Grafik<select id="sQ"><option value="auto">Automatisch</option><option value="niedrig">Niedrig</option><option value="mittel">Mittel</option><option value="hoch">Hoch</option><option value="ultra">Ultra</option></select></label>
+  <label>Maus-Empfindlichkeit<input id="sSens" type="range" min=".3" max="2.5" step=".05"></label><label>Lautstärke<input id="sVol" type="range" min="0" max="1" step=".05"></label><label class="chk"><input id="sFps" type="checkbox"> Bildrate anzeigen</label><p class="small">Die neue Grafikstufe gilt ab der nächsten Runde.</p><button class="big" data-close>Fertig</button></dialog>
+<dialog id="dHow"><h2>So geht's</h2>
+  <p><b>Verstecker:</b> Ziele mit dem Kreuz auf einen Gegenstand und drücke Speichern. Geh an einen guten Platz und verwandle dich. Danach am besten nicht mehr bewegen.</p>
+  <p><b>Sucher:</b> Es gibt immer genau einen. Schau verdächtige Gegenstände aus der Nähe an und klicke darauf. Ein Fehlgriff kostet 5 Sekunden.</p>
+  <p><b>Gewinner:</b> Wer als Letzter gefunden wird. Läuft die Zeit ab, gewinnen alle, die noch versteckt sind. Bei nur einem Verstecker gewinnt der Sucher, wenn er ihn findet.</p>
+  <table><tr><th>W A S D</th><td>Laufen</td></tr><tr><th>Maus</th><td>Umsehen</td></tr><tr><th>Leertaste</th><td>Springen</td></tr><tr><th>Shift</th><td>Schleichen</td></tr><tr><th>E oder Klick</th><td>Gegenstand speichern</td></tr><tr><th>1–6, Mausrad</th><td>Gespeicherten Gegenstand wählen</td></tr><tr><th>F</th><td>Verwandeln</td></tr><tr><th>Q</th><td>Wieder Mensch werden</td></tr><tr><th>R halten</th><td>Als Gegenstand drehen</td></tr><tr><th>G</th><td>Pfeifen</td></tr><tr><th>L</th><td>Taschenlampe (Sucher)</td></tr><tr><th>Esc</th><td>Pause</td></tr></table><button class="big" data-close>Verstanden</button></dialog>
+<p id="fps" hidden></p>
+<noscript>Dieses Spiel braucht JavaScript.</noscript>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

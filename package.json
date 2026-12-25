@@ -1,0 +1,10 @@
+{
+  "name": "verwandel-versteck",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Prop-Hunt im Browser: Gegenstand scannen, verwandeln, verstecken.",
+  "scripts": { "start": "node server.js", "test": "node --test test/*.test.js" },
+  "dependencies": { "ws": "^8.18.0" },
+  "engines": { "node": ">=18" }
+}

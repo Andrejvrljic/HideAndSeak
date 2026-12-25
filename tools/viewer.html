@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Map-Betrachter (Entwicklung)</title><base href="../"><style>body{margin:0;background:#000}canvas{display:block}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/","three-mesh-bvh":"./vendor/three-mesh-bvh.js","n8ao":"./vendor/n8ao.js"}}</script>
+<script type="module">
+import * as THREE from 'three'; import { Materials } from './src/materials.js'; import { World } from './src/world.js'; import { Post } from './src/post.js'; import { LEVELS } from './src/quality.js';
+const p = new URLSearchParams(location.search), q = { ...LEVELS[p.get('q') ?? 'hoch'] }; if (p.has('msaa')) q.msaa = +p.get('msaa');
+const r = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); r.setSize(innerWidth, innerHeight); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.append(r.domElement); r.info.autoReset = false;
+const m = new Materials(r, q), w = new World(r, m, q); await w.load(p.get('map')); const cam = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, .05, 2000), post = new Post(r, w.scene, cam, q); post.setSize(innerWidth, innerHeight); post.fin.uniforms.exposure.value = w.J.exposure;
+Object.assign(window, { THREE, w, cam, post, r, m, shot(px, py, pz, tx, ty, tz, fov = 72) { cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); r.info.reset(); const t = performance.now(); post.render(1); const g = r.getContext(), b = new Uint8Array(4); g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); return JSON.stringify({ ms: performance.now() - t | 0, ...r.info.render, ...r.info.memory, prog: r.info.programs.length }); } }); window.ready = true;
+</script>

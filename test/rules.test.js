@@ -1,0 +1,14 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import * as R from '../src/rules.js';
+const start = (n, o = {}) => { const g = R.newGame(); Object.assign(g.opt, o); return R.startRound(g, 'abcdef'.slice(0, n).split(''), ['x', 'y'], 0); };
+const hid = g => R.hidersLeft(g);
+test('immer genau ein Sucher', () => { for (let n = 2; n <= 6; n++) for (let i = 0; i < 20; i++) assert.equal(Object.values(start(n).players).filter(p => p === 'seek').length, 1); });
+test('ein Spieler allein reicht nicht', () => assert.throws(() => start(1)));
+test('Sucher wechselt reihum', () => { let g = start(3); const s = [g.seeker]; for (let i = 0; i < 2; i++) { g = R.startRound(g, ['a', 'b', 'c'], ['x', 'y'], 0); s.push(g.seeker); } assert.deepEqual(s.sort(), ['a', 'b', 'c']); });
+test('gewaehlter Sucher', () => assert.equal(start(4, { seeker: 'c' }).seeker, 'c'));
+test('wer zuletzt gefunden wird, gewinnt', () => { let g = R.tick(start(4), 46); assert.equal(g.phase, 'seek'); const [a, b, c] = hid(g); g = R.found(g, a, 50); g = R.found(g, b, 60); assert.equal(g.phase, 'seek'); g = R.found(g, c, 70); assert.equal(g.phase, 'end'); assert.deepEqual(g.winner, [c]); assert.equal(g.score[c], 1); });
+test('2 Spieler: gefunden = Sucher gewinnt, Zeit um = Verstecker gewinnt', () => { const g = R.tick(start(2), 45), [h] = hid(g); assert.deepEqual(R.found(g, h, 50).winner, [g.seeker]); assert.deepEqual(R.tick(g, 999).winner, [h]); });
+test('Fehlgriff kostet Zeit', () => { const g = R.tick(start(2), 45); assert.equal(R.miss(g).end, g.end - R.MISS_COST); });
+test('in der Versteckphase kann niemand gefunden werden', () => { const g = start(2); assert.equal(R.found(g, hid(g)[0], 3), g); });
+test('Verlassen', () => { let g = R.tick(start(3), 45); const [a, b] = hid(g); assert.deepEqual(R.left(g, g.seeker).winner, [a, b]); g = R.found(g, a, 50); assert.deepEqual(R.left(g, b).winner, [a]); });
+test('neue Runde nimmt andere Map', () => { const g = start(2); assert.notEqual(R.startRound(g, ['a', 'b'], ['x', 'y'], 0).map, g.map); });
+test('Optionen werden begrenzt', () => { const o = R.cleanOpt({ hide: 1, seek: 1e9 }); assert.equal(o.hide, 10); assert.equal(o.seek, 900); });
