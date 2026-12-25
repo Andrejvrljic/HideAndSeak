@@ -21,6 +21,7 @@ Der Ordner läuft ebenso auf reinem Webspace (zum Beispiel GitHub Pages). Dann v
 ## Regeln
 
 - 2 bis 12 Spieler, immer genau ein Sucher (reihum, zufällig oder fest gewählt).
+- Allein geht auch: „Gegen Bots spielen“ startet eine echte Runde mit 1 bis 5 Bots (`src/bots.js`). Sie verstecken sich, verwandeln sich, pfeifen und können auch der Sucher sein. Stärke: leicht, mittel, schwer.
 - Erst verstecken (45 s), dann suchen (10 min). Beides ist in der Lobby einstellbar.
 - Klickt der Sucher auf einen normalen Gegenstand, verliert er 5 Sekunden.
 - Alle 45 Sekunden pfeifen die Verstecker automatisch.
