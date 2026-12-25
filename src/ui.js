@@ -24,7 +24,7 @@ export class UI {
   }
   playerName() { return this.name || AVATARS.find(a => a[0] === this.avatar)[1]; }
   bg(id) { $('#menu').style.backgroundImage = `url(${mapPic(id)})`; }
-  show(w) { $('#menu').hidden = !(w === 'start' || w === 'lobby'); $('#start').hidden = w !== 'start'; $('#lobby').hidden = w !== 'lobby'; $('#hud').hidden = w !== 'game'; if (w !== 'game') { $('#end').hidden = $('#pause').hidden = $('#blind').hidden = $('#load').hidden = true; } }
+  show(w) { $('#menu').hidden = !(w === 'start' || w === 'lobby'); $('#start').hidden = w !== 'start'; $('#lobby').hidden = w !== 'lobby'; $('#hud').hidden = w !== 'game'; $('#menu').scrollTop = 0; if (w !== 'game') { $('#end').hidden = $('#pause').hidden = $('#blind').hidden = $('#load').hidden = true; } }
   msg(t) { $('#msg').textContent = t ?? ''; }
   loading(id, k = 0, t = '') { const L = $('#load'); L.hidden = !id; if (!id) return; if (this.lid !== id) { this.lid = id; L.querySelector('.pic').style.backgroundImage = `url(${mapPic(id)})`; $('#loadTitle').textContent = mapTitle(id); } L.querySelector('.bar i').style.transform = `scaleX(${k})`; $('#loadText').textContent = t; }
 
@@ -40,9 +40,16 @@ export class UI {
   top(role, t, left, low) { const s = (q, v) => { const e = $(q); if (e.textContent !== v) e.textContent = v; }; s('#role', role); s('#clock', t); s('#left', left); $('#clock').classList.toggle('low', !!low); }
   hint(t) { const h = $('#hint'); if (h.textContent !== t) h.textContent = t; $('#cross').classList.toggle('on', !!t); }
   feed(t) { const l = el('li', { textContent: t }); $('#feed').append(l); while ($('#feed').children.length > 5) $('#feed').firstChild.remove(); setTimeout(() => l.remove(), 6000); }
+  /** Gruener Schein am Rand: x nach rechts, y nach unten (= hinter dir), k Staerke */
+  pipes(l) {
+    const B = $('#pipes'); if (!l.length && !B.children.length) return; while (B.children.length < l.length) B.append(el('i')); while (B.children.length > l.length) B.lastChild.remove(); const w = innerWidth, h = innerHeight, cy = h * (parseFloat(document.documentElement.style.getPropertyValue('--cy')) || 50) / 100;
+    l.forEach((p, i) => { const q = Math.min(p.x ? (p.x > 0 ? w / 2 : -w / 2) / p.x : 1e9, p.y ? (p.y > 0 ? h - cy : -cy) / p.y : 1e9), e = B.children[i]; e.style.transform = `translate(${w / 2 + p.x * q}px,${cy + p.y * q}px) translate(-50%,-50%) rotate(${Math.atan2(p.y, p.x)}rad)`; e.style.opacity = p.k; });
+  }
   near(on) { $('#cross').classList.toggle('near', on); }
   hit() { const c = $('#cross').classList; c.add('hit'); setTimeout(() => c.remove('hit'), 160); }
-  slots(list, sel, pick) { $('#slots').replaceChildren(...list.map((s, i) => { const b = el('button', { title: s ? s.name : 'Leer' }, el('kbd', { textContent: i + 1 })); if (s) b.append(s.cv, el('small', { textContent: s.name })); b.classList.toggle('sel', i === sel); b.setAttribute('aria-label', s ? s.name : `Platz ${i + 1} leer`); b.onpointerdown = e => { e.preventDefault(); pick(i); }; return b; })); }
+  /** Handyknoepfe zeigen nur, was gerade geht */
+  touch(prop, main, aim, any) { const k = [prop, main, aim, any].join(); if (k === this.tk) return; this.tk = k; $('#bMain').textContent = main; $('#bMain').classList.toggle('off', !any && !prop); $('#bSave').classList.toggle('hot', aim); $('#bSave').classList.toggle('off', !aim); $('#bRot').hidden = !prop; }
+  slots(list, sel, pick) { document.body.classList.toggle('hasSlots', list.some(Boolean)); $('#slots').replaceChildren(...list.map((s, i) => { const b = el('button', { title: s ? s.name : 'Leer', className: s ? '' : 'leer' }, el('kbd', { textContent: i + 1 })); if (s) b.append(s.cv, el('small', { textContent: s.name })); b.classList.toggle('sel', i === sel); b.setAttribute('aria-label', s ? s.name : `Platz ${i + 1} leer`); b.onpointerdown = e => { e.preventDefault(); pick(i); }; return b; })); }
   labels(l) { const B = $('#labels'); while (B.children.length < l.length) B.append(el('span')); [...B.children].forEach((s, i) => { const x = l[i]; s.hidden = !x; if (!x) return; if (s.textContent !== x.t) s.textContent = x.t; s.style.transform = `translate(${x.x | 0}px,${x.y | 0}px) translate(-50%,-100%)`; }); }
   blind(on, n) { $('#blind').hidden = !on; if (on) { const t = String(Math.max(0, Math.ceil(n))); if ($('#blindNum').textContent !== t) $('#blindNum').textContent = t; } }
   end(e) { $('#end').hidden = !e; if (!e) return; $('#endWhy').textContent = e.why; $('#endTitle').textContent = e.title; $('#endList').replaceChildren(...e.list.map(x => el('li', { className: x.w ? 'w' : '' }, el('span', { textContent: x.n }), el('span', { textContent: x.t })))); $('#again').hidden = $('#toLobby').hidden = !e.host; $('#endWait').textContent = e.host ? '' : 'Die Leitung startet die nächste Runde.'; }

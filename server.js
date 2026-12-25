@@ -1,7 +1,7 @@
 // Kleiner Server: liefert das Spiel aus und vermittelt zwischen den Spielern eines Raums.
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { fileURLToPath } from 'node:url'; import { WebSocketServer } from 'ws';
 const ROOT = path.dirname(fileURLToPath(import.meta.url)), PORT = +(process.env.PORT ?? 8080), OPEN = ['index.html', 'style.css', 'src', 'vendor', 'assets', 'tools/viewer.html', 'CREDITS.md'], MAX = 12;
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.md': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.md': 'text/plain; charset=utf-8' };
 const server = http.createServer((req, res) => {
   let p; try { p = decodeURIComponent(new URL(req.url, 'http://x').pathname); } catch { res.writeHead(400).end(); return; }
   if (p === '/api/health') { res.writeHead(200, { 'x-vv': '1' }).end('ok'); return; }

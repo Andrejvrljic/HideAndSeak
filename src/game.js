@@ -17,7 +17,7 @@ export class Game {
     $('#vsBots').onclick = () => { this.sound.unlock(); this.versus(); };
     $('#leave').onclick = $('#pLeave').onclick = () => this.leave(); $('#begin').onclick = $('#again').onclick = () => this.start(); $('#toLobby').onclick = () => this.setG({ ...this.G, phase: 'lobby' }); $('#share').onclick = async () => { const l = location.href.split('#')[0] + '#' + this.code; try { await navigator.clipboard.writeText(l); $('#share').textContent = 'Kopiert'; } catch { this.ui.feed(l); $('#share').textContent = l; return; } setTimeout(() => $('#share').textContent = 'Link kopieren', 1800); };
     $('#resume').onclick = () => { this.pause(false); this.input.lock(); }; $('#menuBtn').onclick = () => this.pause(true); $('#blind').onclick = () => this.input.lock();
-    this.input.onlock = on => { if (on) this.pause(false); else if (this.playing() && !this.input.touch) this.pause(true); }; this.input.ontouch = () => document.body.classList.add('touch'); if (this.input.touch) document.body.classList.add('touch');
+    this.input.onlock = on => { if (on) this.pause(false); else if (this.playing() && !this.input.touch) this.pause(true); }; this.input.ontap = (x, y) => this.tapped(x, y); this.input.ontouch = () => document.body.classList.add('touch'); if (this.input.touch) document.body.classList.add('touch');
   }
   playing() { return this.view === 'game' && (this.G.phase === 'hide' || this.G.phase === 'seek') && !this.G.wait && $('#load').hidden; }
   pause(on, title = 'Pause', btn = 'Weiterspielen') { if (on && this.G.phase === 'end') return; $('#pause').hidden = !on; if (on) { $('#pause h2').textContent = title; $('#resume').textContent = btn; } }
@@ -43,7 +43,13 @@ export class Game {
   onMsg(id, m) {
     if (!m || typeof m !== 'object') return; const A = this.actors.get(id);
     if (m.k === 'hit' && this.isHost() && id === this.G.seeker) this.judge(m.id); if (m.k === 'miss' && this.isHost() && id === this.G.seeker) this.judge(null);
-    if (m.k === 'miss' && A) this.sound.play('miss', A.pos); if (m.k === 'whistle' && A) this.sound.play('whistle', A.pos);
+    if (m.k === 'miss' && A) this.sound.play('miss', A.pos); if (m.k === 'whistle' && A) this.heard(A.pos);
+  }
+  /** Pfeifen: der Sucher sieht am Bildschirmrand gruen, aus welcher Richtung es kam */
+  heard(p) { this.sound.play('whistle', p); if (this.role() === 'seeker' && this.G.phase === 'seek') { (this.pipes ??= []).push({ p: p.clone(), t: now() }); if (this.pipes.length > 6) this.pipes.shift(); } }
+  pipeGlow(t) {
+    const L = this.pipes = (this.pipes ?? []).filter(x => t - x.t < 3 && this.G.phase === 'seek'), s = Math.sin(this.yaw), c = Math.cos(this.yaw), b = this.body.pos;
+    this.ui.pipes(L.map(x => { const dx = x.p.x - b.x, dz = x.p.z - b.z, D = Math.hypot(dx, dz) || 1, a = t - x.t; return { x: (dx * c - dz * s) / D, y: (dx * s + dz * c) / D, k: Math.min(1, a / .15) * Math.min(1, (3 - a) / 1.1) * (.86 + .14 * Math.cos(a * 9)) * Math.max(.72, 1.05 - D / 60) }; }));
   }
   judge(id) { const g = id ? R.found(this.G, id, now()) : R.miss(this.G); if (g !== this.G) this.setG(g); }
   refresh() { if (this.view === 'lobby') { const h = this.hostId(); this.ui.lobby({ code: this.code, link: this.link, bots: this.botOpt, setBots: o => this.setBots(o), players: this.all().map(([id, s]) => ({ id, n: s.n ?? '?', a: s.a, me: id === this.bus.me, host: id === h, bot: s.bot })), host: this.isHost(), opt: this.G.opt, score: this.G.score }, o => this.isHost() && this.setG({ ...this.G, opt: R.cleanOpt({ ...this.G.opt, ...o }) })); } if (this.view === 'game' && this.G.phase === 'end') this.showEnd(); }
@@ -62,7 +68,7 @@ export class Game {
     if (g.phase === 'lobby') { this.view = 'lobby'; this.input.on = false; this.input.unlock(); this.ui.show('lobby'); this.clearActors(); this.sound.ambience(null); this.refresh(); return; }
     if (g.round && this.mapOf !== g.round && !this.loadingR) return void this.newRound(); if (this.mapOf !== g.round) return;
     this.ui.loading(g.wait ? g.map : null, 1, 'Warte auf Mitspieler'); if (g.wait) return;
-    if (g.phase === 'hide' && this.startedR !== g.round) { this.startedR = g.round; this.sound.play('go'); if (this.role() === 'hider') this.ui.feed(g.free ? 'Probier alles in Ruhe aus' : 'Such dir einen Gegenstand und versteck dich!'); if (this.role() === 'hider') this.intro('Du versteckst dich'); }
+    if (g.phase === 'hide' && this.startedR !== g.round) { this.startedR = g.round; this.sound.play('go'); if (this.role() === 'hider') this.ui.feed(g.free ? 'Probier alles in Ruhe aus' : this.input.touch ? 'Such dir einen Gegenstand aus!' : 'Such dir einen Gegenstand und versteck dich!'); if (this.role() === 'hider') this.intro('Du versteckst dich'); }
     if (g.phase === 'seek') { this.whT = now(); if (this.role() === 'seeker') this.intro('Du bist der Sucher'); if (this.role() !== 'seeker') this.ui.feed('Der Sucher kommt!'); this.sound.play('go'); }
     if (this.role() === 'spect' && this.watch == null) this.nextWatch(1);
     if (g.phase === 'end') { this.input.unlock(); this.pause(false); const w = g.winner?.includes(this.bus.me); this.sound.play(w ? 'win' : 'lose'); for (const [id, a] of this.actors) { a.setProp(null); a.cheer = g.winner?.includes(id); } this.endT = now(); this.showEnd(); } else this.ui.end(null);
@@ -118,15 +124,22 @@ export class Game {
     if (this.spect) { if (a === 'fire' || a === 'next') this.nextWatch(1); if (a === 'alt' || a === 'prev') this.nextWatch(-1); return; }
     if (hid) {
       if (a.startsWith('slot')) this.pick(+a[4]); if (a === 'next') this.pick(this.sel + 1); if (a === 'prev') this.pick(this.sel - 1); if (a === 'whistle') this.whistle(); if (a === 'rot' && this.prop >= 0) this.face += Math.PI / 8;
-      if (a === 'save' || a === 'fire') { const i = this.target; if (i == null) { if (a === 'save') this.sound.play('deny'); return; } const inf = this.propInfo(i); const same = this.slots.findIndex(s => s?.id === inf.id && s.i === i); if (same >= 0) return this.pick(same); const free = this.slots.indexOf(null), k = free >= 0 ? free : this.sel; this.slots[k] = { ...inf, cv: this.thumb(inf) }; this.pick(k); this.sound.play('save'); this.ui.feed(`${inf.name} gespeichert`); }
+      if (a === 'save' || a === 'fire') { if (this.target != null) this.save(this.target); else if (a === 'save') { this.sound.play('deny'); if (this.input.touch) this.ui.feed('Ziele mit dem Kreuz auf einen Gegenstand'); } }
       if (a === 'morph') this.morph(); if (a === 'human' && this.prop >= 0) this.become(-1);
     }
     if (sk) { if (a === 'light') { this.lampOn = !this.lampOn; this.sound.play('tick'); } if ((a === 'fire') && g.phase === 'seek') this.grab(); }
   }
-  morph() { const s = this.slots[this.sel]; if (!s) { this.sound.play('deny'); this.ui.feed('Speichere zuerst einen Gegenstand'); return; } if (this.prop === s.i) return this.become(-1); this.become(s.i); }
+  save(i) { const inf = this.propInfo(i), same = this.slots.findIndex(s => s?.id === inf.id && s.i === i); if (same >= 0) return this.pick(same); const free = this.slots.indexOf(null), k = free >= 0 ? free : this.sel; this.slots[k] = { ...inf, cv: this.thumb(inf) }; this.pick(k); this.sound.play('save'); this.ui.feed(`${inf.name} gespeichert`); }
+  /** Handy: Gegenstand direkt antippen = speichern, Zuschauer: naechster Spieler */
+  tapped(x, y) { if (!this.playing() || !$('#pause').hidden) return; if (this.spect) return this.nextWatch(1); if (this.role() !== 'hider') return; const d = new V3(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2, .5).unproject(this.cam).sub(this.cam.position).normalize(), i = this.item(d) ?? this.assist(d, k => this.item(k)); if (i != null) this.save(i); }
+  /** Verwandelbarer Gegenstand in Blickrichtung d */
+  item(d) { const h = this.world.ray(this.cam.position.clone().addScaledVector(d, this.camD * .7), d, SAVE), it = h && h.owner >= 0 ? this.world.items[h.owner] : null; return it && !it.static && it.def.morph ? it.i : null; }
+  /** Zielhilfe auf dem Handy: knapp daneben zaehlt auch */
+  assist(d, f) { if (!this.input.touch) return null; const s = new V3().crossVectors(d, UP); if (s.lengthSq() < 1e-4) s.set(Math.cos(this.yaw), 0, -Math.sin(this.yaw)); s.normalize(); const u = new V3().crossVectors(s, d); for (const R of [.022, .045]) for (let k = 0; k < 8; k++) { const w = k * Math.PI / 4, r = f(d.clone().addScaledVector(s, Math.cos(w) * R).addScaledVector(u, Math.sin(w) * R).normalize()); if (r != null) return r; } return null; }
+  morph() { const s = this.slots[this.sel]; if (!s && this.prop >= 0) return this.become(-1); if (!s) { this.sound.play('deny'); this.ui.feed('Speichere zuerst einen Gegenstand'); return; } if (this.prop === s.i) return this.become(-1); this.become(s.i); }
   become(i) {
     const inf = i >= 0 ? this.propInfo(i) : null, sz = inf?.size ?? null, b = this.body, old = b.pos.clone(); let ok = b.fits(this.world, sz); for (let k = 0; !ok && k < 24; k++) { const w = k * 2.4, d = .1 + k * .035; b.pos.copy(old).add(vec.set(Math.sin(w) * d, .02 + (k % 3) * .06, Math.cos(w) * d)); ok = b.fits(this.world, sz) && !this.world.ray(v2.copy(old).setY(old.y + .3), vec.copy(b.pos).sub(old).setY(0).normalize(), d); }
-    if (!ok) { b.pos.copy(old); this.sound.play('deny'); this.ui.feed('Hier ist zu wenig Platz'); return; } if (inf && this.prop < 0) this.face = this.yaw; if (!inf) this.face = this.yaw + Math.PI; this.prop = i; b.shape(sz); this.dress(this.me, i); this.sendPose(true); if (inf) this.ui.feed(this.input.touch ? `Du bist jetzt: ${inf.name}. Mit dem Joystick kannst du dich weiter bewegen.` : `Du bist jetzt: ${inf.name}. Mit W A S D kannst du dich weiter bewegen.`);
+    if (!ok) { b.pos.copy(old); this.sound.play('deny'); this.ui.feed('Hier ist zu wenig Platz'); return; } if (inf && this.prop < 0) this.face = this.yaw; if (!inf) this.face = this.yaw + Math.PI; this.prop = i; b.shape(sz); this.dress(this.me, i); this.sendPose(true); if (inf) { this.ui.feed(`Du bist jetzt: ${inf.name}`); if (!this.told) { this.told = 1; this.ui.feed(this.input.touch ? 'Du kannst weiter laufen' : 'Mit W A S D kannst du weiter laufen'); } }
   }
   whistle() { if (now() - (this.lastWh ?? -9) < 3) return; this.lastWh = now(); this.bots?.noise(this.body.pos, now()); this.sound.play('whistle', this.body.pos); this.bus.emit({ k: 'whistle' }); }
   /** Trifft der Blick einen Verstecker? */
@@ -138,12 +151,12 @@ export class Game {
       if (t != null && t < far && (!best || t < best.t)) best = { id, t }; } return best;
   }
   /** Was liegt unter dem Kreuz? Gemessen wird ab der Figur, nicht ab der Kamera. */
-  aimed(players) {
-    const d = this.cam.getWorldDirection(new V3()), o = this.cam.position.clone().addScaledVector(d, this.camD * .7), w = this.world.ray(o, d, 12), p = players ? this.hitPlayer(o, d, (w?.dist ?? 12) + .06) : null, t = p?.t ?? w?.dist; if (t == null) return { w, p, near: false, point: o.addScaledVector(d, 6) };
+  aimed(players, d = this.cam.getWorldDirection(new V3())) {
+    const o = this.cam.position.clone().addScaledVector(d, this.camD * .7), w = this.world.ray(o, d, 12), p = players ? this.hitPlayer(o, d, (w?.dist ?? 12) + .06) : null, t = p?.t ?? w?.dist; if (t == null) return { w, p, near: false, point: o.addScaledVector(d, 6) };
     const point = o.clone().addScaledVector(d, t), b = this.body.pos, eye = new V3(b.x, Math.max(b.y + .3, Math.min(b.y + 1.6, point.y)), b.z), D = eye.distanceTo(point); let near = D <= REACH; if (near && D > .5) { eye.y = b.y + 1.5; const L = eye.distanceTo(point), h = this.world.ray(eye, point.clone().sub(eye).divideScalar(L), L - .3); if (h && h.owner < 0) near = false; } return { w, p, near, point };
   }
   grab() {
-    if (now() < this.cool) return; const { w, p, near } = this.aimed(true); this.ui.hit(); this.sound.play('grab'); if (!near) { this.cool = now() + .35; this.ui.feed('Zu weit weg, geh näher ran'); return; }
+    if (now() < this.cool) return; let A = this.aimed(true); const real = a => a.p || a.w?.owner >= 0 && !this.world.items[a.w.owner].static && this.world.items[a.w.owner].def.morph; if (!real(A)) A = this.assist(this.cam.getWorldDirection(new V3()), k => { const a = this.aimed(true, k); return a.near && real(a) ? a : null; }) ?? A; const { w, p, near } = A; this.ui.hit(); this.sound.play('grab'); if (!near) { this.cool = now() + .35; this.ui.feed('Zu weit weg, geh näher ran'); return; }
     if (p) { this.cool = now() + .6; this.isHost() ? this.judge(p.id) : this.bus.emit({ k: 'hit', id: p.id }); return; } const it = w.owner >= 0 ? this.world.items[w.owner] : null;
     if (it && !it.static && it.def.morph) { this.cool = now() + 1.3; this.sound.play('miss'); this.ui.feed(`Nur ${it.def.name}. ${R.MISS_COST} Sekunden weg!`); this.bus.emit({ k: 'miss' }); if (this.isHost()) this.judge(null); } else this.cool = now() + .35;
   }
@@ -156,10 +169,10 @@ export class Game {
     const role = this.role(), blind = role === 'seeker' && g.phase === 'hide' && !g.wait, act = this.input.take(), live = this.playing(), [lx, ly] = this.input.look(); if (live && !blind) { this.yaw -= lx; this.pitch = Math.max(-1.8, Math.min(.5, this.pitch - ly)); if ($('#pause').hidden) for (const a of act) this.act(a); }
     if (host && this.bots) this.bots.update(dt, t); this.ui.blind(blind, this.G.end - t); const ax = this.input.axes(), can = live && !blind && !this.spect; if (!this.spect) this.walk(dt, can ? ax : { x: 0, y: 0 }, can && (this.input.k.has('Space') || act.includes('jump')), role);
     for (const [id, a] of this.actors) { if (a !== this.me) { a.sample(t - .13); if (a.next !== undefined && g.phase !== 'end' && g.players[id] !== 'out') this.dress(a, a.next); if (g.players[id] === 'out') this.dress(a, -1); a.visible = g.phase === 'end' ? true : g.players[id] !== 'out' && id in g.players; } a.update(dt); }
-    this.camera(dt, role); this.steps(dt); this.hud(t, role, dt); if (can || this.spect) this.sendPose();
+    this.camera(dt, role); this.steps(dt); this.hud(t, role, dt); this.pipeGlow(t); if (can || this.spect) this.sendPose();
     const lamp = role === 'seeker' && this.lampOn && !blind; this.flash.intensity = lamp ? 26 / Math.max(.6, this.expo) : 0; if (lamp) { const A = this.aimed(false).point, b = this.body.pos; this.flash.position.set(b.x - Math.sin(this.yaw) * .4, b.y + 1.35, b.z - Math.cos(this.yaw) * .4); if (A.distanceTo(this.flash.position) < .8) A.addScaledVector(vec.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)), .8); this.flash.target.position.lerp(A, Math.min(1, dt * 14)); this.flash.target.updateMatrixWorld(); }
     if (g.phase === 'seek' && role === 'hider' && !this.spect && !g.free) { if (t - this.whT > WHISTLE) { this.whT += WHISTLE; this.whistle(); this.ui.feed('Du musstest pfeifen'); } const S = this.actors.get(g.seeker), D = S ? S.pos.distanceTo(this.body.pos) : 99; if (D < 8 && t > (this.hb ?? 0)) { this.hb = t + .45 + D * .1; this.sound.play('heart', null, 1.2 - D / 8); } this.fear = D < 8 ? 1 - D / 8 : 0; } else this.fear = 0;
-    if (g.phase === 'seek' && role === 'seeker' && t - this.whT > WHISTLE && this.botInit) { this.whT += WHISTLE; let k = 0; for (const [id, a] of this.actors) if (g.players[id] === 'hide') setTimeout(() => this.bus && this.sound.play('whistle', a.pos), k++ * 700); }
+    if (g.phase === 'seek' && role === 'seeker' && t - this.whT > WHISTLE && this.botInit) { this.whT += WHISTLE; let k = 0; for (const [id, a] of this.actors) if (g.players[id] === 'hide') setTimeout(() => this.bus && this.heard(a.pos), k++ * 700); }
     this.adapt(1 - Math.exp(-dt * 1.6)); this.fc = (this.fc ?? 0) + 1; const mv = [...this.actors.values()].some(a => a.moved || a.mix && !a.prop && a.visible); this.world.shadows([...this.actors.values()].filter(a => a.visible), this.fc % this.q.shadowEvery === 0 && mv, this.fc % 60 === 0);
     this.sound.listener(this.cam.position, this.cam.getWorldDirection(vec)); this.post.fin.uniforms.hurt.value = this.fear * .7; this.post.render(t); this.perf(dt);
   }
@@ -190,7 +203,8 @@ export class Game {
   hud(t, role, dt) {
     const g = this.G, n = R.hidersLeft(g).length; this.ui.top(this.spect ? 'Zuschauer' : role === 'seeker' ? 'Sucher' : g.free ? 'Üben' : 'Verstecker', g.free ? '∞' : fmt(g.end - t), g.free ? 'frei' : g.phase === 'hide' ? 'Verstecken' : `${n} versteckt`, !g.free && (g.phase === 'seek' && g.end - t < 30 || g.phase === 'hide' && g.end - t < 10)); const sec = Math.ceil(g.end - t); if (!g.free && sec !== this.sec && sec > 0 && sec <= (g.phase === 'hide' ? 5 : 10)) this.sound.play('tick'); this.sec = sec;
     this.target = null; let hint = ''; const d = this.cam.getWorldDirection(new V3());
-    if (role === 'hider' && !this.spect && g.phase !== 'end') { const h = this.world.ray(this.cam.position.clone().addScaledVector(d, this.camD * .7), d, SAVE), it = h && h.owner >= 0 ? this.world.items[h.owner] : null; if (it && !it.static && it.def.morph) { this.target = it.i; hint = this.input.touch ? it.def.name : `${it.def.name}: E zum Speichern`; } else if (it) hint = ''; }
+    if (role === 'hider' && !this.spect && g.phase !== 'end') { const i = this.item(d) ?? this.assist(d, k => this.item(k)); if (i != null) { const it = this.world.items[i]; this.target = i; hint = this.input.touch ? it.def.name : `${it.def.name}: E zum Speichern`; } }
+    if (this.input.touch && role === 'hider') { const S = this.slots[this.sel]; this.ui.touch(this.prop >= 0, this.prop >= 0 && (!S || S.i === this.prop) ? 'Mensch' : 'Verwandeln', this.target != null, !!S); }
     this.ui.near(role === 'seeker' && g.phase === 'seek' && this.aimed(true).near); this.aim(this.target ?? -1); this.glow.m.uniforms.t.value = t; this.ui.hint(hint);
     const L = []; if (role !== 'seeker' || g.phase === 'end') for (const [id, a] of this.actors) { if (a === this.me || !a.visible || !(id in g.players)) continue; vec.copy(a.pos); vec.y += a.inf ? a.inf.size[1] + .25 : 2; const D = vec.distanceTo(this.cam.position); vec.project(this.cam); if (vec.z < 1 && D < 40) L.push({ t: this.nameOf(id) + (id === g.seeker ? ' (Sucher)' : ''), x: (vec.x + 1) / 2 * innerWidth, y: (1 - vec.y) / 2 * innerHeight }); } this.ui.labels(L);
   }
