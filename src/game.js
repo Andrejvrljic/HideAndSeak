@@ -12,7 +12,9 @@ export class Game {
   }
   bind() {
     const u = this.ui, go = async (code, create) => { u.msg('Verbinde …'); $('#create').disabled = $('#join').disabled = true; try { await this.enter(code, create); u.msg(''); } catch (e) { console.warn(e); u.msg(e.message || 'Verbindung fehlgeschlagen.'); } $('#create').disabled = $('#join').disabled = false; };
-    $('#create').onclick = () => { this.sound.unlock(); go(newCode(), true); }; const join = () => { this.sound.unlock(); const c = $('#code').value.trim().toUpperCase(); /^[A-Z]{4}$/.test(c) ? go(c, false) : u.msg('Der Code besteht aus 4 Buchstaben.'); }; $('#join').onclick = join; $('#code').onkeydown = e => e.key === 'Enter' && join();
+    $('#create').onclick = () => { this.sound.unlock(); go(newCode(), true); }; const join = () => { this.sound.unlock(); $('#code').blur(); const c = $('#code').value.toUpperCase().replace(/[^A-Z]/g, ''); /^[A-Z]{4}$/.test(c) ? go(c, false) : u.msg('Der Code besteht aus 4 Buchstaben.'); }; $('#join').onclick = join; const C = $('#code');
+    C.onkeydown = e => { if (e.key === 'Enter') join(); };   // Klammern noetig: ein zurueckgegebenes false wuerde jeden Buchstaben verschlucken
+    C.oninput = e => { if (e.isComposing) return; const v = C.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4); if (v !== C.value) C.value = v; }; C.onfocus = () => C.select();
     $('#soloSeek').onclick = () => { this.sound.unlock(); this.solo('seek'); }; $('#soloHide').onclick = () => { this.sound.unlock(); this.solo('hide'); };
     $('#vsBots').onclick = () => { this.sound.unlock(); this.versus(); };
     $('#leave').onclick = $('#pLeave').onclick = () => this.leave(); $('#begin').onclick = $('#again').onclick = () => this.start(); $('#toLobby').onclick = () => this.setG({ ...this.G, phase: 'lobby' }); $('#share').onclick = async () => { const l = location.href.split('#')[0] + '#' + this.code; try { await navigator.clipboard.writeText(l); $('#share').textContent = 'Kopiert'; } catch { this.ui.feed(l); $('#share').textContent = l; return; } setTimeout(() => $('#share').textContent = 'Link kopieren', 1800); };
