@@ -71,10 +71,10 @@ const MAPS_F = `
 // Meer: mehrere ueberlagerte Wellenzuege, Schaum an der Wasserlinie
 const WATER_F = `
 { vec2 p = vWP.xz; float D = length( vViewPosition ), T = uTime; vec2 g = vec2( 0. ); float a = .035, k = .55, h = 0.; vec2 d = vec2( .25, -1. );
-  for ( int i = 0; i < 9; i ++ ) { d = mat2( .8, -.6, .6, .8 ) * d * ( mod( float( i ), 2. ) < 1. ? 1. : -1. ); vec2 n = normalize( d ); float x = dot( n, p ) * k + T * sqrt( 9.8 * k ) * .55 + h * 2.; float s = exp( sin( x ) - 1. ); float fade = 1. / ( 1. + D * k * .012 ); g += n * k * a * s * cos( x ) * fade * 1.9; h += s * a; a *= .8; k *= 1.52; }
-  vec3 wn = normalize( vec3( - g.x, 1., - g.y ) ); normal = normalize( ( viewMatrix * vec4( wn, 0. ) ).xyz ); roughnessFactor = mix( .07, .32, smoothstep( 8., 260., D ) );
+  for ( int i = 0; i < 15; i ++ ) { d = mat2( .8, -.6, .6, .8 ) * d * ( mod( float( i ), 2. ) < 1. ? 1. : -1. ); vec2 n = normalize( d ); float x = dot( n, p ) * k + T * sqrt( 9.8 * k ) * .55 + h * 2.; float s = exp( sin( x ) - 1. ); float fade = 1. / ( 1. + D * k * .012 ) * smoothstep( 70., 10., D * k * .1 ); g += n * k * a * s * cos( x ) * fade * 4.6; h += s * a; a *= .76; k *= 1.4; }
+  vec3 wn = normalize( vec3( - g.x, 1., - g.y ) ); normal = normalize( ( viewMatrix * vec4( wn, 0. ) ).xyz ); roughnessFactor = mix( .1, .36, smoothstep( 5., 160., D ) );
   float sh = vWP.z - uShore, w = sin( T * .55 + p.x * .23 ) * .55 + sin( T * .31 - p.x * .11 ) * .35, f = 0.; float nz = sin( p.x * 5.1 + h * 40. ) * sin( p.y * 6.7 - T * .6 ) * .5 + sin( p.x * 13. - p.y * 9. + T ) * .3;
-  f = smoothstep( .95, .2, abs( sh - 1.2 - w ) + nz * .5 ) * .55 + smoothstep( .8, .1, abs( sh - .3 - w * .6 ) + nz * .3 ) * .6; f += smoothstep( .055, .08, h * .7 + nz * .008 ) * .12 * smoothstep( 60., 5., D ); f *= step( sh, 9. );
+  f = smoothstep( .95, .2, abs( sh - 1.2 - w ) + nz * .5 ) * .55 + smoothstep( .8, .1, abs( sh - .3 - w * .6 ) + nz * .3 ) * .6;  f *= step( sh, 9. );
   diffuseColor.rgb = mix( diffuseColor.rgb + vec3( .01, .07, .065 ) * smoothstep( 9., -1., sh ), vec3( .8 ), clamp( f, 0., 1. ) ); diffuseColor.a = mix( mix( .5, .985, smoothstep( -.4, 5., sh ) ), 1., clamp( f, 0., 1. ) ); roughnessFactor = mix( roughnessFactor, .9, clamp( f, 0., 1. ) ); }
 `;
 
@@ -122,7 +122,7 @@ export class Materials {
     if (d.ds || d.mask) m.side = THREE.DoubleSide;
     if (d.mask) { m.alphaTest = .45; m.alphaToCoverage = this.q.msaa > 0; }
     this.use(m, 'map', d.map, true); this.use(m, 'normalMap', d.nor); this.use(m, 'armMap', d.arm); m.normalScale.set(1, -1);
-    if (d.emis) { m.emissive.setRGB(1, .82, .6).multiplyScalar(d.glow ?? 2.5); if (typeof d.emis === 'string') this.use(m, 'emissiveMap', d.emis, true); }
+    if (d.emis) { m.emissive.setRGB(1, .82, .6).multiplyScalar(d.glow ?? 1.4); if (typeof d.emis === 'string') this.use(m, 'emissiveMap', d.emis, true); }
     return m;
   }
   /** Licht-Shader einhaengen; auch fuer Figuren nutzbar */

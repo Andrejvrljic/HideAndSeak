@@ -43,3 +43,7 @@ dialog { margin: auto; border: 1px solid var(--line); border-radius: 16px; backg
 @media (max-width: 760px) { .cols, #lobby .cols { grid-template-columns: 1fr; } #top { padding: 4px 14px; gap: 10px; grid-template-columns: auto auto auto; font-size: 13px; } #clock { font-size: 20px; } .opts { grid-template-columns: 1fr; } }
 @media (orientation: portrait) and (max-width: 760px) { body.touch #slots { bottom: 190px; } } @media (max-height: 460px) { #btns { bottom: 12px; } #btns button { min-height: 42px; } #start header { margin-bottom: 12px; } #start h1 { font-size: 38px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+#maps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#share, #leave { white-space: nowrap; }
+@media (max-width: 760px) { #maps { grid-template-columns: repeat(2, minmax(0, 1fr)); } #avatars span { font-size: 12px; } }
+#maps button { display: grid; align-content: start; }

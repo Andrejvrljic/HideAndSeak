@@ -14,12 +14,14 @@ export class Game {
     const u = this.ui, go = async (code, create) => { u.msg('Verbinde …'); $('#create').disabled = $('#join').disabled = true; try { await this.enter(code, create); u.msg(''); } catch (e) { console.warn(e); u.msg(e.message || 'Verbindung fehlgeschlagen.'); } $('#create').disabled = $('#join').disabled = false; };
     $('#create').onclick = () => { this.sound.unlock(); go(newCode(), true); }; const join = () => { this.sound.unlock(); const c = $('#code').value.trim().toUpperCase(); /^[A-Z]{4}$/.test(c) ? go(c, false) : u.msg('Der Code besteht aus 4 Buchstaben.'); }; $('#join').onclick = join; $('#code').onkeydown = e => e.key === 'Enter' && join();
     $('#soloSeek').onclick = () => { this.sound.unlock(); this.solo('seek'); }; $('#soloHide').onclick = () => { this.sound.unlock(); this.solo('hide'); };
-    $('#leave').onclick = $('#pLeave').onclick = () => this.leave(); $('#begin').onclick = $('#again').onclick = () => this.start(); $('#toLobby').onclick = () => this.setG({ ...this.G, phase: 'lobby' }); $('#share').onclick = async () => { const l = location.href.split('#')[0] + '#' + this.code; try { await navigator.clipboard.writeText(l); $('#share').textContent = 'Kopiert'; } catch { prompt('Link zum Kopieren:', l); } setTimeout(() => $('#share').textContent = 'Link kopieren', 1800); };
-    $('#resume').onclick = () => { this.pause(false); this.input.lock(); }; $('#menuBtn').onclick = () => this.pause(true);
+    $('#leave').onclick = $('#pLeave').onclick = () => this.leave(); $('#begin').onclick = $('#again').onclick = () => this.start(); $('#toLobby').onclick = () => this.setG({ ...this.G, phase: 'lobby' }); $('#share').onclick = async () => { const l = location.href.split('#')[0] + '#' + this.code; try { await navigator.clipboard.writeText(l); $('#share').textContent = 'Kopiert'; } catch { this.ui.feed(l); $('#share').textContent = l; return; } setTimeout(() => $('#share').textContent = 'Link kopieren', 1800); };
+    $('#resume').onclick = () => { this.pause(false); this.input.lock(); }; $('#menuBtn').onclick = () => this.pause(true); $('#blind').onclick = () => this.input.lock();
     this.input.onlock = on => { if (on) this.pause(false); else if (this.playing() && !this.input.touch) this.pause(true); }; this.input.ontouch = () => document.body.classList.add('touch'); if (this.input.touch) document.body.classList.add('touch');
   }
   playing() { return this.view === 'game' && (this.G.phase === 'hide' || this.G.phase === 'seek') && !this.G.wait && $('#load').hidden; }
-  pause(on) { if (on && this.G.phase === 'end') return; $('#pause').hidden = !on; }
+  pause(on, title = 'Pause', btn = 'Weiterspielen') { if (on && this.G.phase === 'end') return; $('#pause').hidden = !on; if (on) { $('#pause h2').textContent = title; $('#resume').textContent = btn; } }
+  /** Der Browser gibt die Maus nur nach einem Klick frei: deshalb ein Startknopf */
+  intro(t) { if (!this.input.touch && !this.input.locked) this.pause(true, t, 'Los geht’s'); }
 
   // ---- Raum ----
   myState() { return { n: this.ui.playerName().slice(0, 14), a: this.ui.avatar, ld: 0 }; }
@@ -29,7 +31,7 @@ export class Game {
     for (const [, s] of b.peers) if (s.G && s.G.v >= (this.G.v || 0)) this.recvG(s.G); b.on('join', (id, s) => { this.ui.feed(`${s.n ?? 'Jemand'} ist da`); if (this.isHost()) this.pushG(); this.refresh(); }).on('state', (id, p) => this.onState(id, p)).on('leave', (id, s) => { this.ui.feed(`${s.n ?? 'Jemand'} ist gegangen`); this.dropActor(id); if (this.isHost()) { const g = R.left(this.G, id); this.setG(g === this.G ? { ...g } : g); } this.refresh(); }).on('msg', (id, m) => this.onMsg(id, m)).on('lost', () => { this.leave(); this.ui.msg('Die Verbindung wurde getrennt.'); }); this.refresh(); this.syncPhase();
   }
   leave() { const b = this.bus; this.bus = null; b?.close(); clearInterval(this.botT); this.clearActors(); this.G = R.newGame(); this.view = 'start'; this.input.on = false; this.input.unlock(); this.ui.show('start'); this.sound.ambience(null); if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-  hostId() { let h = this.bus.me, hj = this.bus.state.j ?? 1e9; for (const [i, s] of this.bus.peers) if (!s.bot && (s.j ?? 1e9) < hj) { h = i; hj = s.j; } return h; }
+  hostId() { let h = this.bus.me, hj = this.bus.state.j ?? 1e9; for (const [i, s] of this.bus.peers) { const j = s.j ?? 1e9; if (!s.bot && (j < hj || j === hj && i < h)) { h = i; hj = j; } } return h; }
   isHost() { return !!this.bus && this.hostId() === this.bus.me; }
   all() { return [[this.bus.me, this.bus.state], ...this.bus.peers]; }
   nameOf(id) { return id === this.bus.me ? this.bus.state.n : this.bus.peers.get(id)?.n ?? this.names?.[id] ?? 'Jemand'; }
@@ -59,8 +61,9 @@ export class Game {
     if (g.phase === 'lobby') { this.view = 'lobby'; this.input.on = false; this.input.unlock(); this.ui.show('lobby'); this.clearActors(); this.sound.ambience(null); this.refresh(); return; }
     if (g.round && this.mapOf !== g.round && !this.loadingR) return void this.newRound(); if (this.mapOf !== g.round) return;
     this.ui.loading(g.wait ? g.map : null, 1, 'Warte auf Mitspieler'); if (g.wait) return;
-    if (g.phase === 'hide' && this.startedR !== g.round) { this.startedR = g.round; this.sound.play('go'); if (this.role() === 'hider') this.ui.feed(g.free ? 'Probier alles in Ruhe aus' : 'Such dir einen Gegenstand und versteck dich!'); if (!this.input.touch && !this.input.locked) this.pause(true), $('#pause h2').textContent = this.role() === 'seeker' ? 'Du bist der Sucher' : 'Du versteckst dich', $('#resume').textContent = 'Los geht’s'; }
-    if (g.phase === 'seek') { this.whT = now(); if (this.role() !== 'seeker') this.ui.feed('Der Sucher kommt!'); this.sound.play('go'); }
+    if (g.phase === 'hide' && this.startedR !== g.round) { this.startedR = g.round; this.sound.play('go'); if (this.role() === 'hider') this.ui.feed(g.free ? 'Probier alles in Ruhe aus' : 'Such dir einen Gegenstand und versteck dich!'); if (this.role() === 'hider') this.intro('Du versteckst dich'); }
+    if (g.phase === 'seek') { this.whT = now(); if (this.role() === 'seeker') this.intro('Du bist der Sucher'); if (this.role() !== 'seeker') this.ui.feed('Der Sucher kommt!'); this.sound.play('go'); }
+    if (this.role() === 'spect' && this.watch == null) this.nextWatch(1);
     if (g.phase === 'end') { this.input.unlock(); this.pause(false); const w = g.winner?.includes(this.bus.me); this.sound.play(w ? 'win' : 'lose'); for (const [id, a] of this.actors) { a.setProp(null); a.cheer = g.winner?.includes(id); } this.endT = now(); this.showEnd(); } else this.ui.end(null);
   }
   showEnd() {
@@ -75,12 +78,12 @@ export class Game {
     } catch (e) { console.error(e); this.leave(); this.ui.msg('Die Map konnte nicht geladen werden. Bitte versuch es noch einmal.'); return; }
     if (!this.bus || this.G.round !== round) { this.loadingR = null; if (this.bus) this.syncPhase(); return; }
     this.ui.loading(g.map, .96, 'Figuren werden geladen'); this.spawn(); for (const [id, s] of this.bus.peers) { const a = this.actor(id); await a.setAvatar(this.validAv(s.a)); if (s.q) this.pose(id, s.q); } await this.me.setAvatar(this.validAv(this.bus.state.a)); await this.mats.ready();
-    this.cam.position.copy(this.body.pos).add(v2.set(0, 1.6, 0)); this.ui.loading(g.map, .99, 'Grafik wird vorbereitet'); await new Promise(r => setTimeout(r, 30)); try { await this.r.compileAsync(this.world.scene, this.cam); } catch {} this.r.shadowMap.needsUpdate = true; this.adapt(1); if (!this.bus) return;
+    this.cam.position.copy(this.body.pos).add(v2.set(0, 1.6, 0)); this.ui.loading(g.map, .99, 'Grafik wird vorbereitet'); await new Promise(r => setTimeout(r, 30)); try { await this.r.compileAsync(this.world.scene, this.cam); } catch {} this.world.shadows([], false, true); this.adapt(1); if (!this.bus) return;
     this.mapOf = round; this.loadingR = null; this.input.on = true; this.sound.ambience(this.world.J.ambience); this.bus.set({ ld: round }); if (this.botInit) this.botInit(); this.checkLoaded(); this.syncPhase();
   }
   validAv(a) { return /^(Male|Female)_Adult_\d\d$|^(Construction|Security)_Male_01$/.test(a) ? a : 'Male_Adult_01'; }
   spawn() {
-    const g = this.G, J = this.world.J, role = this.role(), L = role === 'seeker' ? J.spawns.seeker : J.spawns.hider, s = L[(g.spawn?.[this.bus.me] ?? 0) % L.length]; this.body = new Body(); this.body.shape(null); this.body.pos.set(s[0], s[1] + .05, s[2]); this.home = this.body.pos.clone(); this.yaw = THREE.MathUtils.degToRad(s[3]); this.pitch = 0; this.prop = -1; this.face = this.yaw; this.slots = Array(6).fill(null); this.sel = 0; this.lampOn = role === 'seeker'; this.cool = 0; this.spect = role === 'spect'; this.camD = 2.6;
+    const g = this.G, J = this.world.J, role = this.role(), L = role === 'seeker' ? J.spawns.seeker : J.spawns.hider, s = L[(g.spawn?.[this.bus.me] ?? 0) % L.length]; this.body = new Body(); this.body.shape(null); this.body.pos.set(s[0], s[1] + .05, s[2]); this.home = this.body.pos.clone(); this.yaw = THREE.MathUtils.degToRad(s[3]); this.pitch = 0; this.prop = -1; this.face = this.yaw; this.slots = Array(6).fill(null); this.sel = 0; this.lampOn = role === 'seeker'; this.cool = 0; this.spect = role === 'spect'; this.watch = null; this.camD = 2.6;
     this.me = this.actor(this.bus.me); this.me.setProp(null); this.me.last.copy(this.me.pos.copy(this.body.pos)); this.ui.slots(this.slots, this.sel, i => this.pick(i)); this.setHud(); this.sendT = 0; this.lastQ = null;
   }
   setHud() { const r = this.spect ? 'spect' : this.role(); this.ui.hud(r, r === 'hider' ? [['E', 'Speichern'], ['F', 'Verwandeln'], ['Q', 'Mensch'], ['R', 'Drehen'], ['G', 'Pfeifen']] : r === 'seeker' ? [['Klick', 'Fangen'], ['L', 'Lampe'], ['Shift', 'Schleichen']] : [['Klick', 'Nächster Spieler']]); }
@@ -102,7 +105,7 @@ export class Game {
   /** Vorschaubild eines gespeicherten Gegenstands */
   thumb(inf) {
     const S = 128, rt = this.tRT ??= new THREE.WebGLRenderTarget(S, S, { samples: 4, colorSpace: THREE.SRGBColorSpace }), sc = new THREE.Scene(), g = new THREE.Group(), r = this.r; for (const p of this.world.parts.get(inf.id) ?? []) { const s = this.mats.get(p.material.name, 'probe', 0), m = new THREE.MeshLambertMaterial({ map: s.map, color: s.color, transparent: s.transparent, opacity: s.opacity, alphaTest: s.alphaTest, side: s.side }); const k = new THREE.Mesh(p.geometry, m); k.applyMatrix4(p.matrixWorld); g.add(k); } g.applyMatrix4(inf.m); sc.add(g, new THREE.HemisphereLight(0xffffff, 0x8a7a66, 2.4)); const l = new THREE.DirectionalLight(0xfff0dc, 2.6); l.position.set(2, 3, 3); sc.add(l);
-    const R0 = Math.hypot(...inf.size) / 2, c = new THREE.PerspectiveCamera(30, 1, .01, 50), y = inf.size[1] / 2; c.position.set(.62, .45, .95).normalize().multiplyScalar(R0 / Math.sin(Math.PI / 12) * .98).add(vec.set(0, y, 0)); c.lookAt(0, y, 0); const old = r.getClearAlpha(); r.setClearAlpha(0); r.setRenderTarget(rt); r.autoClear = true; const su = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; r.render(sc, c); const px = new Uint8Array(S * S * 4); r.readRenderTargetPixels(rt, 0, 0, S, S, px); r.setRenderTarget(null); r.setClearAlpha(old); r.shadowMap.needsUpdate = su;
+    const R0 = Math.hypot(...inf.size) / 2, c = new THREE.PerspectiveCamera(30, 1, .01, 50), y = inf.size[1] / 2; c.position.set(.62, .45, .95).normalize().multiplyScalar(R0 / Math.sin(Math.PI / 12) * .98).add(vec.set(0, y, 0)); c.lookAt(0, y, 0); const old = r.getClearAlpha(); r.setClearAlpha(0); r.setRenderTarget(rt); r.autoClear = true; r.render(sc, c); const px = new Uint8Array(S * S * 4); r.readRenderTargetPixels(rt, 0, 0, S, S, px); r.setRenderTarget(null); r.setClearAlpha(old);
     const cv = document.createElement('canvas'); cv.width = cv.height = S; const x = cv.getContext('2d'), im = x.createImageData(S, S); for (let j = 0; j < S; j++) im.data.set(px.subarray((S - 1 - j) * S * 4, (S - j) * S * 4), j * S * 4); x.putImageData(im, 0, 0); g.traverse(o => o.material?.dispose()); return cv;
   }
 
@@ -149,7 +152,8 @@ export class Game {
     this.camera(dt, role); this.steps(dt); this.hud(t, role, dt); if (can || this.spect) this.sendPose();
     const lamp = role === 'seeker' && this.lampOn && !blind; this.flash.intensity = lamp ? 26 / Math.max(.6, this.expo) : 0; if (lamp) { const d = this.cam.getWorldDirection(vec); this.flash.position.copy(this.cam.position).addScaledVector(v2.set(0, 1, 0), -.18); this.flash.target.position.copy(this.cam.position).addScaledVector(d, 6); this.flash.target.updateMatrixWorld(); }
     if (g.phase === 'seek' && role === 'hider' && !this.spect && !g.free) { if (t - this.whT > WHISTLE) { this.whT += WHISTLE; this.whistle(); this.ui.feed('Du musstest pfeifen'); } const S = this.actors.get(g.seeker), D = S ? S.pos.distanceTo(this.body.pos) : 99; if (D < 8 && t > (this.hb ?? 0)) { this.hb = t + .45 + D * .1; this.sound.play('heart', null, 1.2 - D / 8); } this.fear = D < 8 ? 1 - D / 8 : 0; } else this.fear = 0;
-    this.adapt(1 - Math.exp(-dt * 1.6)); this.fc = (this.fc ?? 0) + 1; const mv = [...this.actors.values()].some(a => a.moved || a.mix && !a.prop && a.visible); if (this.fc % this.q.shadowEvery === 0 && mv || this.fc % 40 === 0) this.r.shadowMap.needsUpdate = true;
+    if (g.phase === 'seek' && role === 'seeker' && t - this.whT > WHISTLE && this.botInit) { this.whT += WHISTLE; let k = 0; for (const [id, a] of this.actors) if (g.players[id] === 'hide') setTimeout(() => this.bus && this.sound.play('whistle', a.pos), k++ * 700); }
+    this.adapt(1 - Math.exp(-dt * 1.6)); this.fc = (this.fc ?? 0) + 1; const mv = [...this.actors.values()].some(a => a.moved || a.mix && !a.prop && a.visible); this.world.shadows([...this.actors.values()].filter(a => a.visible), this.fc % this.q.shadowEvery === 0 && mv, this.fc % 60 === 0);
     this.sound.listener(this.cam.position, this.cam.getWorldDirection(vec)); this.post.fin.uniforms.hurt.value = this.fear * .7; this.post.render(t); this.perf(dt);
   }
   walk(dt, ax, jump, role) {

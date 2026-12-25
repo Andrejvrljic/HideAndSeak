@@ -55,7 +55,7 @@ def make():
     for a, b in ((g0, g0 + .5), (g1 - .5, g1)): M.box('ziegel', (a, -.34, 0), (b, 0, 3.06), '-z')
     M.box('ziegel', (g0 + .5, -.34, 2.6), (g1 - .5, 0, 3.06)); M.box('stahl', (g0 + .45, -.02, 2.52), (g1 - .45, .02, 2.62)); M.box('gboden', (g0 - .3, gt, -.2), (g1 + .3, 0, .0), '-z -x +x -y +y')
     for i in range(6): M.box('stahl', (g0 + .5, -.4 - i * .02, 2.12 + i * .08), (g1 - .5, -.36 - i * .02, 2.19 + i * .08))
-    q = M.quad; q('gwand', (g0 - .3, gt, 0), (g0 - .3, gt, 3.06), (g0 - .3, -.34, 3.06), (g0 - .3, -.34, 0)); q('gwand', (g1 + .3, -.34, 0), (g1 + .3, -.34, 3.06), (g1 + .3, gt, 3.06), (g1 + .3, gt, 0)); q('gwand', (g1 + .3, gt, 0), (g1 + .3, gt, 3.06), (g0 - .3, gt, 3.06), (g0 - .3, gt, 0)); q('gdecke', (g0 - .3, gt, 3.06), (g1 + .3, gt, 3.06), (g1 + .3, -.34, 3.06), (g0 - .3, -.34, 3.06)); M.quads[-1]['n'] *= 1
+    q = lambda m, a, b, c, d: M.quad(m, d, c, b, a); q('gwand', (g0 - .3, gt, 0), (g0 - .3, gt, 3.06), (g0 - .3, -.34, 3.06), (g0 - .3, -.34, 0)); q('gwand', (g1 + .3, -.34, 0), (g1 + .3, -.34, 3.06), (g1 + .3, gt, 3.06), (g1 + .3, gt, 0)); q('gwand', (g1 + .3, gt, 0), (g1 + .3, gt, 3.06), (g0 - .3, gt, 3.06), (g0 - .3, gt, 0)); q('gdecke', (g0 - .3, gt, 3.06), (g1 + .3, gt, 3.06), (g1 + .3, -.34, 3.06), (g0 - .3, -.34, 3.06))
     q('gwand', (g0 - .3, -.34, 0), (g0 - .3, -.34, 3.06), (g0 + .5, -.34, 3.06), (g0 + .5, -.34, 0)); q('gwand', (g1 - .5, -.34, 0), (g1 - .5, -.34, 3.06), (g1 + .3, -.34, 3.06), (g1 + .3, -.34, 0))
     M.box('schwarz', (g0 - .4, gt - .3, 0), (g1 + .4, gt - .1, 3.1), '-z', lm=.12)
     M.box('holz', (3.1, gt + .08, .84), (6.2, gt + .74, .9)); [M.box('stahl', (x, y, 0), (x + .06, y + .06, .84), '-z') for x in (3.15, 6.08) for y in (gt + .12, gt + .62)]; M.box('holz', (3.15, gt + .14, .3), (6.1, gt + .66, .33))
@@ -93,7 +93,7 @@ def make():
     M.sky = prepare_sky('industrial_sunset_puresky', roll=0); M.sky['gain'] = .62; az, el = math.radians(-128), math.radians(16); M.sun = dict(dir=[math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)], E=np.array([3.4, 1.65, .72]))
     w, n = (1, .62, .3), (1, .7, .42)
     for x in (6.2, 17.4): M.lamp('spot', (x, 12.25, 3.62), w, 520, rt=True, r=.09, aim=(x, 11.4, 0), angle=150, blend=.7)
-    M.lamp('spot', (6, -2.9, 2.27), n, 260, rt=True, r=.07, aim=(6, -2.9, 0), angle=158, blend=.6); M.lamp('spot', (28.5, 9.55, 2.6), w, 330, rt=True, r=.07, aim=(28.4, 11.2, 0), angle=150, blend=.8)
+    M.lamp('spot', (6, -2.9, 2.27), n, 420, rt=True, r=.07, aim=(6, -2.9, 0), angle=158, blend=.6); M.lamp('spot', (28.5, 9.55, 2.6), w, 330, rt=True, r=.07, aim=(28.4, 11.2, 0), angle=150, blend=.8)
     for x, y, z in ((8.35, .4, 2.6), (18.9, .4, 2.45), (.4, 8.3, 2.45), (23.6, 4.4, 3.2)): M.lamp('point', (x, y, z), w, 34, r=.07)
     M.lamp('area', (16.5, .25, 3.2), (1, .15, .08), 26, size=(2.4, .5), aim=(16.5, 5, 2.4)); M.lamp('point', (11.4, 14.0, 1.55), n, 12, r=.06)
     M.zone('Garage', (g0 - .3, gt, 0), (g1 + .3, -.17, 3.06), (6, -2.6, 1.6)); M.zone('Gasse', (X, 9, 0), (X + 9.4, Y, 7.5), (28, 12, 2.2)); M.zone('Hof', (0, 0, 0), (X, Y, T), (11.5, 7.4, 2.6))

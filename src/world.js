@@ -98,5 +98,7 @@ export class World {
     if (glass) { const h = this.bvh.raycastFirst(r, THREE.DoubleSide, 0, far); return h ? { dist: h.distance, owner: this.owners[h.faceIndex], point: h.point, normal: h.face.normal } : null; }
     let b = null; for (const h of this.bvh.raycast(r, THREE.DoubleSide, 0, far)) if (this.owners[h.faceIndex] !== -2 && (!b || h.distance < b.distance)) b = h; return b ? { dist: b.distance, owner: this.owners[b.faceIndex], point: b.point, normal: b.face.normal } : null;
   }
+  /** Schatten nur dort neu zeichnen, wo sich etwas bewegt hat */
+  shadows(actors, moved, all) { this.sl ??= (() => { const l = []; this.scene.traverse(o => o.isLight && o.castShadow && l.push(o)); for (const o of l) o.shadow.autoUpdate = false; return l; })(); for (const l of this.sl) if (all || moved && (l.isDirectionalLight || actors.some(a => a.pos.distanceTo(l.position) < 9))) l.shadow.needsUpdate = true; }
   dispose() { this.scene.traverse(o => { o.geometry?.dispose(); o.shadow?.dispose?.(); o.isInstancedMesh && o.dispose(); }); this.envs?.forEach(e => e.dispose()); const c = this.mats.ctx; c?.probe?.dispose(); c?.lightmap?.dispose(); this.scene.background?.dispose?.(); }
 }

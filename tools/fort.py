@@ -3,13 +3,14 @@ from mapkit import *
 import random
 def make():
     M = Map('fort', 'Piratenfort am Meer', density=10); A = M.asset; P = M.put; R = random.Random(8); X, Y = 22.0, 22.0; SEA = -1.05
-    M.mat('hof', 'monastery_stone_floor', 3.0, rough=.95); M.mat('erde', 'sandy_gravel_02', 2.6); M.mat('sand', 'aerial_beach_01', 5.0); M.mat('nass', 'damp_sand', 2.6, rough=.8); M.mat('mauer', 'castle_wall_slates', 2.6); M.mat('holz', 'wooden_planks', 1.7); M.mat('balken', 'dark_wood', 1.2, tint=(1.3, 1.15, 1)); M.mat('ziegel', 'roof_tiles_14', 2.2); M.mat('boden2', 'square_cobblestone', 2.2); M.mat('segel', 'rough_linen', .8, tint=(1.1, 1.0, .85), rough=1, metal=0); M.mat('eisen', None, tint=(.05, .05, .05), rough=.5, metal=.8)
+    M.mat('hof', 'monastery_stone_floor', 3.0, rough=.95); M.mat('erde', 'sandy_gravel_02', 2.6); M.mat('sand', 'aerial_beach_01', 5.0); M.mat('nass', 'damp_sand', 2.6, rough=.8); M.mat('mauer', 'castle_wall_slates', 2.6); M.mat('holz', 'wooden_planks', 1.7); M.mat('balken', 'dark_wood', 1.2, tint=(.8, 1.05, 1.1)); M.mat('ziegel', 'roof_tiles_14', 2.2); M.mat('boden2', 'square_cobblestone', 2.2); M.mat('segel', 'rough_linen', .8, tint=(1.1, 1.0, .85), rough=1, metal=0); M.mat('eisen', None, tint=(.05, .05, .05), rough=.5, metal=.8)
     M.mat('wasser', None, tint=(.012, .06, .065), rough=.09, metal=0, water=1, nolm=1)
     # Gelaende
     N = lambda x, y: .5 * math.sin(x * .61 + 1.3 * math.sin(y * .37)) + .3 * math.sin(y * 1.03 + x * .29) + .2 * math.sin(x * 1.9 + y * 1.3)
-    hof = lambda x, y: .035 * N(x, y); M.terrain('hof', -.4, -.2, X + .4, Y + .4, 1.4, hof, lm=1)
+    hof = lambda x, y: .035 * N(x, y); M.terrain('hof', -.4, -.2, X + .4, Y + .4, 1.4, hof, lm=1); M.terrain('hof', -3.5, -2.4, -.4, Y + .4, 1.4, lambda x, y: hof(x, y) if y > -.2 else .02, lm=.8)
     def strand(x, y):
-        t = max(0, min(1, (-3.2 - y) / 14)); s = t * t * (3 - 2 * t); return .02 * (1 - t) - 2.2 * s + (.10 * N(x * .8, y * .8) + .035 * N(x * 2.3, y * 2.1)) * min(1, max(0, (-2.6 - y) * .6))
+        t = max(0, min(1, (-3.2 - y) / 14)); s = t * t * (3 - 2 * t); f = lambda v: (lambda w: w * w * (3 - 2 * w))(max(0, min(1, v))); berm = max(f((2.4 - x) / 3), f((x - 17.5) / 3)) * f((y + 13.5) / 4.5); base = .02 * (1 - t) - 2.2 * s; base += (.07 - base) * berm
+        return base + (1 - .75 * berm) * (.10 * N(x * .8, y * .8) + .035 * N(x * 2.3, y * 2.1)) * min(1, max(0, (-2.6 - y) * .6))
     M.terrain('sand', -16, -8.8, 40, -2.4, .9, strand, lm=.7); M.terrain('nass', -16, -21, 40, -8.8, 1.1, strand, lm=.5); M.terrain('hof', 7.2, -2.6, 14.9, -.2, 1.2, lambda x, y: .02 * N(x, y) + .012, lm=1)
     M.quad('wasser', (-420, -600, SEA), (460, -600, SEA), (460, -7.6, SEA), (-420, -7.6, SEA), uv=[(0, 0)] * 4)
     # Fort-Bausatz: Nordwand rot -90, Ost 180, Sued 90, West 0

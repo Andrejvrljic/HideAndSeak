@@ -208,9 +208,9 @@ class Map:
                 if run:
                     b, c = run; s.quad(inner, P(a1, t/2, b), P(a0, t/2, b), P(a0, t/2, c), P(a1, t/2, c)); s.quad(outer, P(a0, -t/2, b), P(a1, -t/2, b), P(a1, -t/2, c), P(a0, -t/2, c)); run = None
         for h0, h1, b, c in holes:
-            s.quad(rv, P(h0, -t/2, b), P(h0, -t/2, c), P(h0, t/2, c), P(h0, t/2, b)); s.quad(rv, P(h1, t/2, b), P(h1, t/2, c), P(h1, -t/2, c), P(h1, -t/2, b))
-            if c < z1 - 1e-6: s.quad(rv, P(h0, t/2, c), P(h0, -t/2, c), P(h1, -t/2, c), P(h1, t/2, c))
-            if b > z0 + 1e-6: s.quad(rv, P(h0, -t/2, b), P(h0, t/2, b), P(h1, t/2, b), P(h1, -t/2, b))
+            s.quad(rv, P(h0, t/2, b), P(h0, t/2, c), P(h0, -t/2, c), P(h0, -t/2, b)); s.quad(rv, P(h1, -t/2, b), P(h1, -t/2, c), P(h1, t/2, c), P(h1, t/2, b))
+            if c < z1 - 1e-6: s.quad(rv, P(h1, t/2, c), P(h1, -t/2, c), P(h0, -t/2, c), P(h0, t/2, c))
+            if b > z0 + 1e-6: s.quad(rv, P(h1, -t/2, b), P(h1, t/2, b), P(h0, t/2, b), P(h0, -t/2, b))
         if ends:
             s.quad(outer, P(0, t/2, z0), P(0, -t/2, z0), P(0, -t/2, z1), P(0, t/2, z1)); s.quad(outer, P(L, -t/2, z0), P(L, t/2, z0), P(L, t/2, z1), P(L, -t/2, z1))
         s.quad(outer, P(0, -t/2, z1), P(L, -t/2, z1), P(L, t/2, z1), P(0, t/2, z1), lm=.4)
