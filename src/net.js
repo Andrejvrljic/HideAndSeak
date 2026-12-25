@@ -1,7 +1,7 @@
 // Verbindungen. Alle Wege bieten dieselbe Schnittstelle ("Bus"):
 //   me, peers: Map(id -> Zustand), set(patch), emit(msg), on(typ, fn), close()
 // set() ist absolut und darf Pakete verlieren, emit() ist zuverlaessig und geordnet.
-//  1. WebSocket  - eigener Server (node server.js)
+//  1. WebSocket  - eigener Server (node server.js) oder Cloudflare (cloudflare/worker.js)
 //  2. Claude-Raum - Seite als Artifact auf claude.ai
 //  3. WebRTC     - rein statisches Hosting (z. B. GitHub Pages), Vermittlung ueber PeerJS
 export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(4)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[b % 24]).join('');
@@ -17,16 +17,17 @@ class Bus {
 
 export class WsBus extends Bus {
   static async open(code, create, state) {
-    const b = new WsBus(); b.state = state; b.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    const b = new WsBus(); b.state = state; b.ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?code=' + code);
     await new Promise((ok, no) => { const t = setTimeout(() => no(new Error('Server antwortet nicht.')), 6000); b.ws.onopen = () => b.raw({ t: 'join', code, create, state }); b.ws.onerror = () => no(new Error('Keine Verbindung zum Server.'));
       b.ws.onmessage = e => { const m = JSON.parse(e.data); if (m.t === 'err') { clearTimeout(t); no(new Error(m.msg)); } if (m.t === 'hi') { clearTimeout(t); b.me = m.id; for (const [i, s] of m.peers) b.peers.set(i, s); b.ws.onmessage = x => b.recv(JSON.parse(x.data)); b.ws.onclose = () => b.fire('lost'); ok(); } }; });
+    b.ka = setInterval(() => b.raw({ t: 'p' }), 20000);   // haelt die Leitung in der Lobby offen
     return b;
   }
   raw(m) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(m)); }
   recv(m) { if (m.t === 's') this.recvState(m.id, m.p); else if (m.t === 'e') this.fire('msg', m.id, m.m); else if (m.t === 'bye') this.drop(m.id); }
   set(p) { Object.assign(this.state, p); this.raw({ t: 's', p }); }
   emit(m) { this.raw({ t: 'e', m }); }
-  close() { this.ws.onclose = null; this.ws.close(); }
+  close() { clearInterval(this.ka); this.ws.onclose = null; this.ws.close(); }
 }
 
 /** Claude-Artifact: Anwesenheit traegt Zustand UND die letzten Ereignisse (so darf jeder Gast mitspielen). */

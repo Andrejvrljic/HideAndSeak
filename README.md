@@ -64,3 +64,7 @@ npm test
 ## Quellen
 
 Siehe [CREDITS.md](CREDITS.md).
+
+## Veröffentlichen (GitHub + Cloudflare)
+
+Jeder Push startet `.github/workflows/cloudflare.yml`: Tests, dann Upload zu Cloudflare Workers. Dafür braucht das Repo unter *Settings → Secrets and variables → Actions* zwei Secrets: `CLOUDFLARE_API_TOKEN` (Vorlage „Edit Cloudflare Workers“) und `CLOUDFLARE_ACCOUNT_ID`. Die Räume laufen als Durable Object (`cloudflare/worker.js`).
