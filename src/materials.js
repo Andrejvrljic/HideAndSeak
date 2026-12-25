@@ -79,11 +79,30 @@ const WATER_F = `
   diffuseColor.rgb = mix( diffuseColor.rgb + vec3( .01, .07, .065 ) * smoothstep( 9., -1., sh ), vec3( .8 ), clamp( f, 0., 1. ) ); diffuseColor.a = mix( mix( .5, .985, smoothstep( -.4, 5., sh ) ), 1., clamp( f, 0., 1. ) ); roughnessFactor = mix( roughnessFactor, .9, clamp( f, 0., 1. ) ); }
 `;
 
+/** Manche Geraete melden ASTC-HDR, zeigen es aber falsch an: ein einfarbiger Testblock (4, 0.5, 0.25) muss stimmen. */
+function astcHdrWorks(r) {
+  try {
+    const block = new Uint8Array(16).fill(255); block[0] = 0xfc; [4, .5, .25, 1].forEach((v, i) => { const h = THREE.DataUtils.toHalfFloat(v); block[8 + i * 2] = h & 255; block[9 + i * 2] = h >> 8; });
+    const t = new THREE.CompressedTexture([{ data: block, width: 4, height: 4 }], 4, 4, THREE.RGBA_ASTC_4x4_Format, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    const m = new THREE.ShaderMaterial({ uniforms: { t: { value: t } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}', fragmentShader: 'uniform sampler2D t;void main(){gl_FragColor=vec4(texture2D(t,vec2(.5)).rgb/8.,1.);}', depthTest: false, depthWrite: false, toneMapped: false });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }), g = new THREE.PlaneGeometry(2, 2), k = new THREE.Mesh(g, m), o = new Uint8Array(4), old = r.getRenderTarget(); k.frustumCulled = false;
+    r.setRenderTarget(rt); r.render(k, new THREE.Camera()); r.readRenderTargetPixels(rt, 0, 0, 1, 1, o); r.setRenderTarget(old); t.dispose(); m.dispose(); g.dispose(); rt.dispose();
+    return Math.abs(o[0] - 128) < 4 && Math.abs(o[1] - 16) < 4 && Math.abs(o[2] - 8) < 4;
+  } catch { return false; }
+}
+
 export class Materials {
   constructor(renderer, q) {
     this.r = renderer; this.q = q; this.cache = new Map(); this.tex = new Map();
     this.ktx = new KTX2Loader().setTranscoderPath('vendor/basis/').detectSupport(renderer).setWorkerLimit(Math.min(6, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)));
+    const c = this.ktx.workerConfig; if (c.astcHDRSupported && !astcHdrWorks(renderer)) { console.warn('ASTC-HDR wird gemeldet, stimmt aber nicht. Rechne um.'); c.astcHDRSupported = false; }
     this.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
+  }
+  parse(b) { return new Promise((ok, no) => this.ktx.parse(b, ok, no)); }
+  /** HDR-Licht und Himmel. Klappt das direkte ASTC-HDR-Format (iPhone, Mac) nicht, wird umgerechnet. */
+  async hdr(url) {
+    const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`); const b = await r.arrayBuffer();
+    try { return await this.parse(b.slice(0)); } catch (e) { const c = this.ktx.workerConfig; if (!c.astcHDRSupported) throw e; console.warn('ASTC-HDR nicht nutzbar, rechne um', e); c.astcHDRSupported = false; return this.parse(b); }
   }
   /** Normalmaps: JPEG, auf schwachen Geraeten halb so gross */
   async jpg(id) {
@@ -93,7 +112,7 @@ export class Materials {
   }
   texture(id, srgb, nor) {
     if (!id) return null;
-    if (!this.tex.has(id)) this.tex.set(id, (nor ? this.jpg(id) : tex(id + '.ktx2').then(b => new Promise((ok, no) => this.ktx.parse(b, ok, no)))).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; }).catch(e => { console.warn('Textur fehlt', id, e); return null; }));
+    if (!this.tex.has(id)) this.tex.set(id, (nor ? this.jpg(id) : tex(id + '.ktx2').then(b => this.parse(b))).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; }).catch(e => { console.warn('Textur fehlt', id, e); return null; }));
     return this.tex.get(id);
   }
   setMap(ctx) { this.ctx = ctx; }                       // {J, envs[], probe, lightmap}

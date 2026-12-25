@@ -18,8 +18,8 @@ export class World {
     const [gltf, probe, lightmap, sky, ...envs] = await Promise.all([
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(base + 'geo.glb').then(tick),
       fetch(base + 'probes.bin').then(r => r.arrayBuffer()).then(tick),
-      this.mats.ktx.loadAsync(base + 'light.ktx2').then(tick),
-      J.sky ? this.mats.ktx.loadAsync(base + 'sky.ktx2').then(tick) : null,
+      this.mats.hdr(base + 'light.ktx2').then(tick),
+      J.sky ? this.mats.hdr(base + 'sky.ktx2').then(tick) : null,
       ...J.zones.map((_, i) => hdr.loadAsync(base + `env${i}.hdr`).then(t => { t.mapping = THREE.EquirectangularReflectionMapping; const e = pm.fromEquirectangular(t).texture; t.dispose(); return tick(e); })),
     ]);
     pm.dispose();

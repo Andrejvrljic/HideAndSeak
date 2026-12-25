@@ -27,8 +27,8 @@ const IMPORT_OBJECT = { env: { emscripten_notify_memory_growth: (_) => {
 var ZSTDDecoder = class {
 	init() {
 		if (init) return init;
-		if (typeof fetch !== "undefined") init = fetch(`data:application/wasm;base64,${wasm}`).then((response) => response.arrayBuffer()).then((arrayBuffer) => WebAssembly.instantiate(arrayBuffer, IMPORT_OBJECT)).then(this._init);
-		else init = WebAssembly.instantiate(Buffer.from(wasm, "base64"), IMPORT_OBJECT).then(this._init);
+		// Geaendert: atob statt fetch('data:...'), weil strenge Seitenregeln (CSP connect-src) data:-Abrufe sperren
+		init = WebAssembly.instantiate(Uint8Array.from(atob(wasm), (c) => c.charCodeAt(0)), IMPORT_OBJECT).then(this._init);
 		return init;
 	}
 	_init(result) {
