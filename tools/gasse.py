@@ -100,7 +100,7 @@ def make():
     M.probe = dict(step=(.7, .7, .75), lo=(.2, gt + .2, .1), hi=(X + 9.2, Y - .15, 5.6), inside=None); M.blockers += [(-1, Y, 0, X + 11, Y + 1, 14), (-1, -1, 0, 3.0, 0, 14), (9.0, -1, 0, X + 1, 0, 14), (3, -.34, 2.55, 9, 0, 14), (X, -1, 0, X + 1, 9, 14), (-1, -1, 0, 0, Y + 1, 14), (X + 8.1, 9, 0, X + 8.3, Y, 14)]
     M.spawn('hider', (12, 7.4, 0, 0), (9, 11.4, 0, 180), (18.5, 8.6, 0, 90), (4.4, 6, 0, -90), (26, 12, 0, 90), (6, -2.6, 0, 180), (16.6, 6.2, 0, 90), (3.8, 11.8, 0, 0)); M.spawn('seeker', (21.6, 11.4, 0, 90)); M.extra = dict(exposure=2.3, ambience='stadt', fog=.006, fogColor=[.17, .15, .18], shadowBox=[0, 0, -15, 33, 12.5, 5.6]); return M
 if __name__ == '__main__':
-    M = make(); M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
+    M = make(); M.keep = 52; M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
     V = {'a': ((22.5, 10.8, 1.7), (4, 4, 2.2), 17), 'b': ((2.6, 2.6, 1.7), (20, 13, 2.6), 17), 'c': ((9.5, 5.5, 1.6), (5, -4, 1.2), 20), 'd': ((23, 12, 1.7), (33, 11, 2), 20), 'e': ((12, 2, 9), (12, 13, 1), 16)}
     if sys.argv[1] == 'prev': M.preview({k: v for k, v in V.items() if len(sys.argv) < 4 or k in sys.argv[3].split(',')}, 800, 450, int(q))
     else: M.bake(q)

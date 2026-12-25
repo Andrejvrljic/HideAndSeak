@@ -240,10 +240,31 @@ class Map:
             if d < bd - 1e-9: best, bd = i, d
         return best
 
+    def thin(s, keep):
+        """Bewegliche Sachen auf 'keep' Stueck ausduennen: zuerst Kleinkram, Stapel und dichte Haufen. Von groesseren Dingen bleiben 2 bis 4 gleiche, damit eine Verwandlung nicht sofort auffaellt. Nichts bleibt in der Luft haengen."""
+        rnd = np.random.default_rng(7); L = [i for i in s.items if not i['static']]; before = len(L)
+        for it in L:
+            P = np.concatenate([v[0] for v in s.data[it['a']]['vis'].values()]) * it['s']; w, x, y, z = it['q']
+            R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]])
+            Q = P @ R.T + np.array(it['p']); it['lo'], it['hi'] = Q.min(0), Q.max(0); it['rnd'] = rnd.random()
+        def auf(b, a): return b is not a and a['lo'][2] + .02 < b['lo'][2] < a['hi'][2] + .06 and all(b['lo'][k] < a['hi'][k] - .02 and b['hi'][k] > a['lo'][k] + .02 for k in (0, 1))
+        while len(L) > keep:
+            n = {}
+            for i in L: n[i['a']] = n.get(i['a'], 0) + 1
+            C = np.array([(i['lo'] + i['hi']) / 2 for i in L]); best = None
+            for k, i in enumerate(L):
+                if any(auf(b, i) for b in L): continue
+                g = max(i['hi'] - i['lo']); v = 1.3 * max(0, min(n[i['a']] - 4, 6)) + .35 * min(8, (np.linalg.norm(C - C[k], axis=1) < 1.3).sum() - 1) + (3.5 if g < .3 else 2 if g < .45 else .6 if g < .6 else 0) + (1 if i['lo'][2] > .25 else 0) - (1.2 if 2 <= n[i['a']] <= 3 and g > .45 else 1.4 if n[i['a']] == 1 and g > .7 else 0) + i['rnd']
+                if best is None or v > best[0]: best = (v, k)
+            L.pop(best[1])
+        ids = {id(i) for i in L}; s.items = [i for i in s.items if i['static'] or id(i) in ids]; used = {i['a'] for i in s.items}; s.data = {k: v for k, v in s.data.items() if k in used}
+        for i in s.items: [i.pop(k, None) for k in ('lo', 'hi', 'rnd')]
+        log('Ausgeduennt', before, '->', len(L))
     def build(s):
         t0 = time.time(); s.data = {}
         for aid in sorted({i['a'] for i in s.items}, key=lambda a: s.assets[a]['model']):
             a = s.assets[aid]; s.data[aid] = load_asset(a['model'], a['parts'], **a['k'])
+        if getattr(s, 'keep', None): s.thin(s.keep)
         s.gmats = {}
         for aid in s.data:
             for m, d in gltf_materials(s.assets[aid]['model']).items():

@@ -21,7 +21,7 @@ Der Ordner läuft ebenso auf reinem Webspace (zum Beispiel GitHub Pages). Dann v
 ## Regeln
 
 - 2 bis 12 Spieler, immer genau ein Sucher (reihum, zufällig oder fest gewählt).
-- Erst verstecken (45 s), dann suchen (4 min). Beides ist in der Lobby einstellbar.
+- Erst verstecken (45 s), dann suchen (10 min). Beides ist in der Lobby einstellbar.
 - Klickt der Sucher auf einen normalen Gegenstand, verliert er 5 Sekunden.
 - Alle 45 Sekunden pfeifen die Verstecker automatisch.
 - Wer als Letzter gefunden wird, gewinnt. Läuft die Zeit ab, gewinnen alle, die noch versteckt sind. Bei nur einem Verstecker gewinnt der Sucher, wenn er ihn findet.
@@ -51,6 +51,8 @@ Altbau-Villa, Alte Lagerhalle, Hinterhof bei Dämmerung, Piratenfort am Meer.
 - `src/rules.js` enthält die Spielregeln, `src/net.js` die Verbindungen, `src/world.js` und `src/materials.js` die Grafik.
 - `tools/bundle.mjs` baut eine Fassung mit wenigen großen Dateien (für Hoster mit Dateilimit).
 - `tools/` baut die Maps: `villa.py`, `halle.py`, `gasse.py`, `fort.py` (Blender-Python-Modul `bpy`), danach `light.py` und `pack.mjs`.
+
+`M.keep` in jeder Map-Datei legt fest, wie viele bewegliche Gegenstände liegen bleiben.
 
 Tests:
 

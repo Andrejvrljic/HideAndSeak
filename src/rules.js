@@ -1,7 +1,7 @@
 // Spielregeln ohne Grafik und Netz - dadurch direkt testbar (test/rules.test.js).
 // Zeiten in Sekunden, "now" ist eine beliebige Uhr des Spielleiters.
 export const PHASES = ['lobby', 'hide', 'seek', 'end'];
-export const DEFAULTS = { map: 'zufall', hide: 45, seek: 240, seeker: 'reihum', props: 6 };
+export const DEFAULTS = { map: 'zufall', hide: 45, seek: 600, seeker: 'reihum', props: 6 };
 export const MISS_COST = 5;        // Sekunden Zeitstrafe pro Fehlgriff
 
 export function newGame() { return { phase: 'lobby', round: 0, end: 0, seeker: null, players: {}, order: [], found: [], map: null, winner: null, score: {}, last: null, opt: { ...DEFAULTS } }; }

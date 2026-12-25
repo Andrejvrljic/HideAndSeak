@@ -78,7 +78,7 @@ def make():
     M.extra = dict(exposure=1.18, ambience='meer', outdoor=True, fog=.0022, fogColor=[.62, .66, .72], seaZ=SEA, shore=10.0, shadowBox=[-6, -2, -Y - 1, 25, 8.5, 21]); return M
 ROLL = 89; WG = 7.0
 if __name__ == '__main__':
-    M = make(); M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
+    M = make(); M.keep = 52; M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
     V = {'a': ((3.4, 14.6, 1.7), (17, 1.0, 2.2), 17), 'b': ((19.8, 3.4, 1.7), (3, 18, 2.6), 17), 'c': ((10.9, -5.2, 1.6), (11.0, -30, -.4), 20), 'd': ((13.5, -9.6, 1.2), (4, 4, 2.4), 18), 'e': ((-1.6, 1.0, 8.7), (14, 14, .6), 17), 'f': ((21.4, 13.0, 1.7), (17.6, 8.6, 1), 17)}
     if sys.argv[1] == 'prev': M.preview({k: v for k, v in V.items() if len(sys.argv) < 4 or k in sys.argv[3].split(',')}, 800, 450, int(q))
     else: M.bake(q)
