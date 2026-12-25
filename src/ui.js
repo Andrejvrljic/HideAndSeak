@@ -40,6 +40,7 @@ export class UI {
   top(role, t, left, low) { const s = (q, v) => { const e = $(q); if (e.textContent !== v) e.textContent = v; }; s('#role', role); s('#clock', t); s('#left', left); $('#clock').classList.toggle('low', !!low); }
   hint(t) { const h = $('#hint'); if (h.textContent !== t) h.textContent = t; $('#cross').classList.toggle('on', !!t); }
   feed(t) { const l = el('li', { textContent: t }); $('#feed').append(l); while ($('#feed').children.length > 5) $('#feed').firstChild.remove(); setTimeout(() => l.remove(), 6000); }
+  near(on) { $('#cross').classList.toggle('near', on); }
   hit() { const c = $('#cross').classList; c.add('hit'); setTimeout(() => c.remove('hit'), 160); }
   slots(list, sel, pick) { $('#slots').replaceChildren(...list.map((s, i) => { const b = el('button', { title: s ? s.name : 'Leer' }, el('kbd', { textContent: i + 1 })); if (s) b.append(s.cv, el('small', { textContent: s.name })); b.classList.toggle('sel', i === sel); b.setAttribute('aria-label', s ? s.name : `Platz ${i + 1} leer`); b.onpointerdown = e => { e.preventDefault(); pick(i); }; return b; })); }
   labels(l) { const B = $('#labels'); while (B.children.length < l.length) B.append(el('span')); [...B.children].forEach((s, i) => { const x = l[i]; s.hidden = !x; if (!x) return; if (s.textContent !== x.t) s.textContent = x.t; s.style.transform = `translate(${x.x | 0}px,${x.y | 0}px) translate(-50%,-100%)`; }); }

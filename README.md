@@ -30,7 +30,7 @@ Der Ordner läuft ebenso auf reinem Webspace (zum Beispiel GitHub Pages). Dann v
 
 | Taste | Wirkung |
 | --- | --- |
-| W A S D, Maus, Leertaste, Shift | Laufen, umsehen, springen, schleichen |
+| W A S D, Maus, Leertaste, Shift | Laufen, umsehen, springen, schleichen (auch als Gegenstand) |
 | E oder Klick | Verstecker: angesehenen Gegenstand speichern |
 | 1–6 oder Mausrad | gespeicherten Gegenstand wählen |
 | F / Q | verwandeln / wieder Mensch werden |
@@ -38,7 +38,7 @@ Der Ordner läuft ebenso auf reinem Webspace (zum Beispiel GitHub Pages). Dann v
 | Klick / L | Sucher: fangen / Taschenlampe |
 | G | pfeifen |
 
-Auf Handy und Tablet erscheinen Joystick und Knöpfe.
+Man sieht sich immer selbst von oben. Auf Handy und Tablet erscheinen Joystick und Knöpfe, Umsehen geht durch Wischen.
 
 ## Maps
 
