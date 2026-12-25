@@ -1,4 +1,5 @@
 // Laedt eine Map: Geometrie, Licht, Himmel, Kollision (BVH) und platziert alle Gegenstaende.
+import { release } from './files.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -32,7 +33,7 @@ export class World {
     this.gltf.traverse(o => { if (!o.isMesh) return; let n = o; while (n && !/^[acsw]:/.test(n.userData.name ?? n.name)) n = n.parent; const k = n?.userData.name ?? n?.name; if (!k) return; const [t, ...r] = k.split(':'); const rest = r.join(':');
       if (t === 'a') { if (!this.parts.has(rest)) this.parts.set(rest, []); this.parts.get(rest).push(o); } else if (t === 'c') this.cols.set(rest, o); else stat.push([t, +r[0], o]); });
     this.buildStatic(stat); this.buildItems(); this.buildLights(); this.buildCollision(stat);
-    onProgress(.6, 'Texturen werden geladen'); const w = [...this.mats.cache.values()].flatMap(m => m.userData.wait ?? []); let n = 0; await Promise.all(w.map(p => p.then(() => onProgress(.6 + .35 * ++n / w.length, 'Texturen werden geladen'))));
+    onProgress(.6, 'Texturen werden geladen'); const w = [...this.mats.cache.values()].flatMap(m => m.userData.wait ?? []); let n = 0; await Promise.all(w.map(p => p.then(() => onProgress(.6 + .35 * ++n / w.length, 'Texturen werden geladen')))); release();
     return this;
   }
 

@@ -49,6 +49,7 @@ Altbau-Villa, Alte Lagerhalle, Hinterhof bei Dämmerung, Piratenfort am Meer.
 - three.js mit WebGL 2, ohne Build-Schritt. Alle Bibliotheken liegen in `vendor/`.
 - Gescannte Modelle und Materialien. Das indirekte Licht ist mit Blender Cycles (Pathtracing) vorberechnet: als Lightmap für Wände, pro Eckpunkt für feste Möbel und als Lichtsonden-Gitter für bewegliche Gegenstände. Verwandelte Spieler benutzen dieselben Lichtsonden wie echte Gegenstände, deshalb verrät sie die Beleuchtung nicht.
 - `src/rules.js` enthält die Spielregeln, `src/net.js` die Verbindungen, `src/world.js` und `src/materials.js` die Grafik.
+- `tools/bundle.mjs` baut eine Fassung mit wenigen großen Dateien (für Hoster mit Dateilimit).
 - `tools/` baut die Maps: `villa.py`, `halle.py`, `gasse.py`, `fort.py` (Blender-Python-Modul `bpy`), danach `light.py` und `pack.mjs`.
 
 Tests:

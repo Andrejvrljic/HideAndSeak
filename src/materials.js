@@ -2,6 +2,7 @@
 //  lm    = Waende/Boeden: Lightmap        vtx = feste Moebel: Licht pro Eckpunkt
 //  probe = bewegliche Gegenstaende UND Spieler: Lichtsonden-Gitter (deshalb sehen
 //          verwandelte Spieler exakt so aus wie echte Gegenstaende)
+import { tex } from './files.js';
 import * as THREE from 'three';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 
@@ -80,19 +81,19 @@ const WATER_F = `
 
 export class Materials {
   constructor(renderer, q) {
-    this.r = renderer; this.q = q; this.cache = new Map(); this.tex = new Map(); this.base = 'assets/tex/';
+    this.r = renderer; this.q = q; this.cache = new Map(); this.tex = new Map();
     this.ktx = new KTX2Loader().setTranscoderPath('vendor/basis/').detectSupport(renderer).setWorkerLimit(Math.min(6, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)));
     this.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
   }
   /** Normalmaps: JPEG, auf schwachen Geraeten halb so gross */
   async jpg(id) {
-    const b = await (await fetch(this.base + id + '.jpg')).blob(), o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }; let i = await createImageBitmap(b, o);
+    const b = new Blob([await tex(id + '.jpg')], { type: 'image/jpeg' }), o = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }; let i = await createImageBitmap(b, o);
     if (this.q.norMax && i.width > this.q.norMax) { const k = await createImageBitmap(b, { ...o, resizeWidth: this.q.norMax, resizeHeight: Math.round(i.height * this.q.norMax / i.width), resizeQuality: 'high' }); i.close(); i = k; }
     const t = new THREE.Texture(i); t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
   }
   texture(id, srgb, nor) {
     if (!id) return null;
-    if (!this.tex.has(id)) this.tex.set(id, (nor ? this.jpg(id) : this.ktx.loadAsync(this.base + id + '.ktx2')).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; }).catch(e => { console.warn('Textur fehlt', id, e); return null; }));
+    if (!this.tex.has(id)) this.tex.set(id, (nor ? this.jpg(id) : tex(id + '.ktx2').then(b => new Promise((ok, no) => this.ktx.parse(b, ok, no)))).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; }).catch(e => { console.warn('Textur fehlt', id, e); return null; }));
     return this.tex.get(id);
   }
   setMap(ctx) { this.ctx = ctx; }                       // {J, envs[], probe, lightmap}
