@@ -145,7 +145,7 @@ def make():
     return M
 ROLL = 0
 if __name__ == '__main__':
-    M = make(); M.keep = 58; M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
+    M = make(); M.keep = 58; M.loose = {'modern_wooden_cabinet', 'dining_table', 'GothicBed_01', 'GothicCabinet_01', 'wooden_table_02', 'Shelf_01', 'vintage_cabinet_01'}; M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
     V = {'wohn': ((8.9, .9, 1.7), (2.5, 4.6, .9), 20), 'essen': ((.8, 5.6, 1.7), (9.5, 1.5, .9), 20), 'kueche': ((9.9, 5.9, 1.7), (12.8, .5, .9), 20), 'schlaf': ((4.5, 7.0, 1.7), (1.4, 10.8, .7), 18), 'arbeit': ((8.8, 7.4, 1.7), (5.8, 10.8, .9), 18), 'bib': ((13.4, 7.2, 1.7), (9.9, 10.4, .9), 18), 'plan': ((7, 5.6, 13), (7, 5.61, 0), 26)}
     if sys.argv[1] == 'prev': M.preview({k: v for k, v in V.items() if len(sys.argv) < 4 or k in sys.argv[3].split(',')}, 800, 450, int(q))
     else: M.bake(q)

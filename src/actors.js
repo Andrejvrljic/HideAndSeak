@@ -44,5 +44,5 @@ export class Actor {
     const z = this.world.zoneAt(this.pos); if (this.prop) this.world.setZone(this.prop, z);
     if (this.avatar && !this.prop) { this.lib.setZone(this.avatar, z); const s = this.speed, run = THREE.MathUtils.clamp((s - 2.2) / 1.6, 0, 1), wk = THREE.MathUtils.clamp(s / .8, 0, 1) * (1 - run), ch = this.cheer ? 1 : 0; const A = this.act; if (A.idle) { const S = (x, w) => x?.setEffectiveWeight(w); S(A.cheer, ch); S(A.idle, (1 - ch) * (1 - wk - run)); S(A.walk, (1 - ch) * wk); S(A.run, (1 - ch) * run); if (A.walk) A.walk.timeScale = Math.max(.6, s / 1.45); if (A.run) A.run.timeScale = Math.max(.7, s / 3.9); } this.mix.update(dt); }
   }
-  dispose() { this.dead = true; this.world.dyn.remove(this.root); this.mix?.stopAllAction(); }
+  dispose() { this.dead = true; this.world.dyn.remove(this.root); this.mix?.stopAllAction(); this.root.traverse(o => o.isSkinnedMesh && o.skeleton.dispose()); }
 }

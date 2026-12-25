@@ -18,7 +18,7 @@ export class Nav {
   constructor(W) { this.W = W; this.nodes = []; this.col = new Map(); }
   static async build(W, say) {
     const N = new Nav(W), J = W.J, q = N.nodes, lo = J.probe.lo, hi = J.probe.hi; let t = performance.now();
-    for (const s of [...J.spawns.seeker, ...J.spawns.hider]) { const x = Math.round(s[0] / C), z = Math.round(s[2] / C); for (const [i, k] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (N.add(x + i, z + k, s[1])) break; }
+    for (const s of [...W.spawns.seeker, ...W.spawns.hider]) { const x = Math.round(s[0] / C), z = Math.round(s[2] / C); for (const [i, k] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (N.add(x + i, z + k, s[1])) break; }
     for (let i = 0; i < q.length && q.length < 14000; i++) {
       const n = q[i]; if (n.x < lo[0] - .5 || n.x > hi[0] + .5 || n.z < lo[2] - .5 || n.z > hi[2] + .5) continue;
       for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) { const m = N.at(n.ix + dx, n.iz + dz, n.y, .5) ?? N.add(n.ix + dx, n.iz + dz, n.y); if (m && N.step(n, m)) n.nb.push(m.i); }
@@ -29,7 +29,7 @@ export class Nav {
   floor(x, y, z) { for (const o of [.013, -.021]) { const h = this.W.ray(a.set(x + o, y + .75, z + o * 1.3), DOWN, 1.35); if (h && Math.abs(h.normal.y) > .6) return h.point.y; } return null; }
   at(ix, iz, y, tol = .7) { let r = null; for (const n of this.col.get(ix * 4096 + iz) ?? []) if (Math.abs(n.y - y) < (r ? Math.abs(r.y - y) : tol)) r = n; return r; }
   add(ix, iz, y0) {
-    const x = ix * C, z = iz * C, y = this.floor(x, y0, z); if (y == null || Math.abs(y - y0) > .5 || y < (this.W.J.seaZ ?? -1e9)) return null; const o = this.probe ??= new Body(); o.pos.set(x, y, z); if (!o.fits(this.W, null)) return null;
+    const x = ix * C, z = iz * C, y = this.floor(x, y0, z); if (y == null || Math.abs(y - y0) > .5 || y < (this.W.J.seaZ ?? -1e9)) return null; const o = this.probe ??= new Body(); o.pos.set(x, y, z); if (!o.fits(this.W, null)) { o.pos.y += .2; if (!o.fits(this.W, null)) return null; }     // zweiter Versuch: direkt vor Bordstein oder Stufe
     const n = { i: this.nodes.length, ix, iz, x, y, z, nb: [], t: 0 }, k = ix * 4096 + iz; this.nodes.push(n); this.col.has(k) ? this.col.get(k).push(n) : this.col.set(k, [n]); return n;
   }
   /** Rampe und Treppe ja, hohe Kante nein */
@@ -66,7 +66,7 @@ export class Bots {
   constructor(g, level) { this.g = g; this.L = LEVELS[level] ?? LEVELS.mittel; }
   async begin(say) {
     const g = this.g, W = this.W = g.world, G = g.G; this.nav = W.nav ??= await Nav.build(W, say); this.bots = []; for (const n of this.nav.nodes) n.t = -rnd(0, 20);
-    for (const id of g.bus?.peers.keys() ?? []) { const sk = G.players[id] === 'seek', S = sk ? W.J.spawns.seeker : W.J.spawns.hider, o = new Bot(this, id, S[(G.spawn?.[id] ?? 0) % S.length]); o.seeker = sk; o.t = rnd(.3, 2); this.bots.push(o); if (sk) { this.S = o; o.doubt = new Map(); o.lim = new Map(); o.at = new Map(); } } this.used = [];
+    for (const id of g.bus?.peers.keys() ?? []) { const sk = G.players[id] === 'seek', S = sk ? W.spawns.seeker : W.spawns.hider, o = new Bot(this, id, S[(G.spawn?.[id] ?? 0) % S.length]); o.seeker = sk; o.t = rnd(.3, 2); this.bots.push(o); if (sk) { this.S = o; o.doubt = new Map(); o.lim = new Map(); o.at = new Map(); } } this.used = [];
   }
   update(dt, t) {
     const g = this.g, G = g.G; if (!this.bots || G.wait || G.phase !== 'hide' && G.phase !== 'seek') return;
@@ -101,7 +101,7 @@ export class Bots {
   /** Pfeifen: nur die ungefaehre Richtung zaehlt */
   noise(p, t) { const o = this.S; if (!o || o.mode === 'grab' || t < (o.earT ?? 0) || Math.random() > this.L.hear * (o.pos.distanceTo(p) < 16 ? 1 : .5)) return; const w = rnd(0, 6.28), r = rnd(.3, 1) * this.L.ear, n = this.nav.near(a.set(p.x + Math.cos(w) * r, p.y, p.z + Math.sin(w) * r), 6); if (n && o.go(n)) { o.mode = 'walk'; o.keen = t + 16; o.earT = t + 14; } }
   /** Steht der Gegenstand frei herum, faellt er eher auf */
-  odd(x) { let n = 0, same = 0; for (const i of this.W.items) { const D = Math.hypot(i.pos.x - x.pos.x, i.pos.z - x.pos.z); if (Math.abs(i.pos.y - x.pos.y) > 2 || D > 3) continue; if (D < 1.3) n++; if (i.def.id === x.inf.id && !i.static) same = 1; } return (n ? n > 1 ? .65 : .9 : 1.7) * (same ? .75 : 1); }
+  odd(x) { let n = 0, same = 0; for (const i of this.W.items) { if (i.gone) continue; const D = Math.hypot(i.pos.x - x.pos.x, i.pos.z - x.pos.z); if (Math.abs(i.pos.y - x.pos.y) > 2 || D > 3) continue; if (D < 1.3) n++; if (i.def.id === x.inf.id && !i.static) same = 1; } return (n ? n > 1 ? .65 : .9 : 1.7) * (same ? .75 : 1); }
   look(o, t) {
     const L = this.L, left = !(this.g.G.players[this.g.bus.me] === 'hide'); let hit = null;
     for (const x of this.targets()) {
@@ -118,7 +118,7 @@ export class Bots {
     if (o.mode === 'walk') { if (o.walk(dt, L.go)) { o.mode = 'look'; o.t = rnd(1, 2.2) + L.wait; o.f0 = o.face; o.side = Math.random() < .5 ? 1 : -1; } return; }
     if (o.mode === 'look') {
       o.stand(dt); o.face = turn(o.face, o.f0 + o.side * Math.sin(Math.min(1, o.t / 2) * Math.PI * 2) * 1.5, dt * 4); if (o.t > 0) return;
-      if (Math.random() < L.miss) { const l = this.W.items.filter(i => !i.static && i.def.morph && i.pos.distanceTo(o.pos) < 4.5 && Math.abs(i.pos.y - o.pos.y) < 1.2 && this.sees(o.pos, i.pos, .4)), i = l[Math.random() * l.length | 0]; if (i) { o.mode = 'grab'; o.goal = { item: i }; o.rT = 0; o.hold = 0; o.lost = 0; return; } }
+      if (Math.random() < L.miss) { const l = this.W.items.filter(i => !i.static && !i.gone && i.def.morph && i.pos.distanceTo(o.pos) < 4.5 && Math.abs(i.pos.y - o.pos.y) < 1.2 && this.sees(o.pos, i.pos, .4)), i = l[Math.random() * l.length | 0]; if (i) { o.mode = 'grab'; o.goal = { item: i }; o.rT = 0; o.hold = 0; o.lost = 0; return; } }
     }
     /* naechstes Ziel: lange nicht besucht, nicht zu weit weg */
     const Q = this.nav.nodes; let best = null, bv = -1e9; for (let k = 0; k < 40; k++) { const n = Q[Math.random() * Q.length | 0]; if (n.nb.length < 4 || n.bad) continue; const D = Math.hypot(n.x - o.pos.x, n.z - o.pos.z), v = Math.min(120, t - n.t) - D * 2.2 - (D < 2 ? 40 : 0) + rnd(0, 12); if (v > bv) { bv = v; best = n; } }

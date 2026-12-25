@@ -15,7 +15,10 @@ export function pickSeeker(g, ids, rnd = Math.random) {
 export function startRound(g, ids, maps, now, rnd = Math.random) {
   if (ids.length < 2) throw new Error('Es braucht mindestens 2 Spieler.');
   const seeker = pickSeeker(g, ids, rnd), others = maps.filter(m => m !== g.map); const map = maps.includes(g.opt.map) ? g.opt.map : (others.length ? others : maps)[Math.floor(rnd() * (others.length || maps.length))];
-  const round = g.round + 1; return { ...g, phase: 'hide', round, map, seeker, players: Object.fromEntries(ids.map(i => [i, i === seeker ? 'seek' : 'hide'])), found: [], winner: null, last: null, end: now + g.opt.hide, been: { ...g.been, [seeker]: round }, spawn: Object.fromEntries(ids.filter(i => i !== seeker).sort(() => rnd() - .5).map((i, k) => [i, k])) };
+  const round = g.round + 1, same = map === g.map && g.seed != null;
+  /* Zufallszahl fuer den Aufbau der Map. Das letzte Bit spiegelt sie: bei derselben Map zweimal nacheinander immer andersherum */
+  const seed = Math.floor(rnd() * 1e9) * 2 + (same ? 1 - g.seed % 2 : rnd() < .5 ? 1 : 0);
+  return { ...g, phase: 'hide', round, map, seed, seeker, players: Object.fromEntries(ids.map(i => [i, i === seeker ? 'seek' : 'hide'])), found: [], winner: null, last: null, end: now + g.opt.hide, been: { ...g.been, [seeker]: round }, spawn: Object.fromEntries(ids.filter(i => i !== seeker).sort(() => rnd() - .5).map((i, k) => [i, k])) };
 }
 export const hidersLeft = g => Object.keys(g.players).filter(i => g.players[i] === 'hide');
 function finish(g, winner, why) { const score = { ...g.score }; for (const w of winner) score[w] = (score[w] ?? 0) + 1; return { ...g, phase: 'end', winner, why, score, end: 0 }; }

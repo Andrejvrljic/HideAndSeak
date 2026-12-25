@@ -12,3 +12,4 @@ test('in der Versteckphase kann niemand gefunden werden', () => { const g = star
 test('Verlassen', () => { let g = R.tick(start(3), 45); const [a, b] = hid(g); assert.deepEqual(R.left(g, g.seeker).winner, [a, b]); g = R.found(g, a, 50); assert.deepEqual(R.left(g, b).winner, [a]); });
 test('neue Runde nimmt andere Map', () => { const g = start(2); assert.notEqual(R.startRound(g, ['a', 'b'], ['x', 'y'], 0).map, g.map); });
 test('Optionen werden begrenzt', () => { const o = R.cleanOpt({ hide: 1, seek: 1e9 }); assert.equal(o.hide, 10); assert.equal(o.seek, 900); });
+test('jede Runde neuer Aufbau, dieselbe Map immer andersherum', () => { let g = start(2, { map: 'x' }); const seen = new Set([g.seed]); for (let i = 0; i < 20; i++) { const n = R.startRound(g, ['a', 'b'], ['x', 'y'], 0); assert.equal(n.map, 'x'); assert.notEqual(n.seed % 2, g.seed % 2); assert.ok(Number.isSafeInteger(n.seed)); seen.add(n.seed); g = n; } assert.equal(seen.size, 21); });

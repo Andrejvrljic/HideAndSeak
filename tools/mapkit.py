@@ -265,6 +265,8 @@ class Map:
         for aid in sorted({i['a'] for i in s.items}, key=lambda a: s.assets[a]['model']):
             a = s.assets[aid]; s.data[aid] = load_asset(a['model'], a['parts'], **a['k'])
         if getattr(s, 'keep', None): s.thin(s.keep)
+        for i in s.items:                          # grosse Moebel, die jede Runde woanders stehen: nicht ins Licht einbacken
+            if i['a'] in getattr(s, 'loose', ()): i['static'] = False
         s.gmats = {}
         for aid in s.data:
             for m, d in gltf_materials(s.assets[aid]['model']).items():

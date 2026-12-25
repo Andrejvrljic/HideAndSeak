@@ -38,9 +38,11 @@ export class Post {
       void main() { vec3 m = texture2D( t, vUv ).rgb, a = texture2D( t, vUv + vec2( -1, -1 ) * px ).rgb, b = texture2D( t, vUv + vec2( 1, -1 ) * px ).rgb, c = texture2D( t, vUv + vec2( -1, 1 ) * px ).rgb, e = texture2D( t, vUv + vec2( 1, 1 ) * px ).rgb;
         float lm = L( m ), la = L( a ), lb = L( b ), lc = L( c ), le = L( e ), mn = min( lm, min( min( la, lb ), min( lc, le ) ) ), mx = max( lm, max( max( la, lb ), max( lc, le ) ) ); vec2 d = vec2( - ( ( la + lb ) - ( lc + le ) ), ( la + lc ) - ( lb + le ) );
         float k = max( ( la + lb + lc + le ) * .03125, .0078125 ), r = 1. / ( min( abs( d.x ), abs( d.y ) ) + k ); d = clamp( d * r, -8., 8. ) * px; vec3 A = .5 * ( texture2D( t, vUv + d * -.16667 ).rgb + texture2D( t, vUv + d * .16667 ).rgb ), B = A * .5 + .25 * ( texture2D( t, vUv - d * .5 ).rgb + texture2D( t, vUv + d * .5 ).rgb ); float lB = L( B ); vec3 o = ( lB < mn || lB > mx ) ? A : B;
-        vec3 n = ( a + b + c + e ) * .25; o += clamp( ( m - n ) * .22, -.04, .04 ); gl_FragColor = vec4( o, 1. ); }`, { t: null, px: V2() });
+        vec3 n = ( a + b + c + e ) * .25; o += clamp( ( m - n ) * .22, -.04, .04 ); gl_FragColor = vec4( o, 1. ); }`, { t: null, px: V2(), flip: 0 }, { vertexShader: 'varying vec2 vUv; uniform float flip; void main() { vUv = vec2( mix( uv.x, 1. - uv.x, flip ), uv.y ); gl_Position = vec4( position.xy, 0.0, 1.0 ); }' });
     this.quad = new FullScreenQuad();
   }
+  /** Ganze Map seitenverkehrt zeigen (Steuerung, Namen und Ton drehen in game.js mit) */
+  mirror(on) { this.fx.uniforms.flip.value = on ? 1 : 0; }
   /** Aufwendige Schritte weglassen (Rettung, wenn ein Geraet sie nicht schafft) */
   simple() { if (!this.ao && !this.mips.length) return false; this.ao?.dispose?.(); this.ao = null; for (const m of this.mips) m.dispose(); this.mips = []; return true; }
   /** Wie unterschiedlich sind die Bildpunkte? Fast 0 = einfarbiges Bild */

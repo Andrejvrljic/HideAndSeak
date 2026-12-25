@@ -139,7 +139,7 @@ def make():
     M.extra = dict(exposure=2.6, ambience='halle', fog=.0035, fogColor=[.5, .47, .42]); return M
 ROLL = 0
 if __name__ == '__main__':
-    M = make(); M.keep = 75; M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
+    M = make(); M.keep = 75; M.loose = {'covered_car', 'worn_metal_rack', 'steel_frame_shelves_01', 'metal_office_desk'}; M.build(); q = float(sys.argv[2]) if len(sys.argv) > 2 else .2
     V = {'a': ((1.0, 5.6, 1.7), (15, 7.2, 1.6), 18), 'b': ((22.9, 4.6, 2.2), (6, 8.5, 1.4), 18), 'c': ((6.6, 5.4, 1.7), (1.5, .8, 1.0), 20), 'd': ((5.0, 9.0, 1.7), (1.0, 12.4, .9), 18), 'plan': ((12, 6.5, 21), (12, 6.51, 0), 26)}
     if sys.argv[1] == 'prev': M.preview({k: v for k, v in V.items() if len(sys.argv) < 4 or k in sys.argv[3].split(',')}, 800, 450, int(q))
     else: M.bake(q)
