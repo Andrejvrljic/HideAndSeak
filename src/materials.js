@@ -94,11 +94,16 @@ function astcHdrWorks(r) {
 export class Materials {
   constructor(renderer, q) {
     this.r = renderer; this.q = q; this.cache = new Map(); this.tex = new Map();
-    this.ktx = new KTX2Loader().setTranscoderPath('vendor/basis/').detectSupport(renderer).setWorkerLimit(Math.min(6, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)));
+    this.ktx = new KTX2Loader().setTranscoderPath('vendor/basis/').detectSupport(renderer).setWorkerLimit(q.workers ?? Math.min(6, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)));
     const c = this.ktx.workerConfig; if (c.astcHDRSupported && !astcHdrWorks(renderer)) { console.warn('ASTC-HDR wird gemeldet, stimmt aber nicht. Rechne um.'); c.astcHDRSupported = false; }
     this.aniso = Math.min(q.aniso, renderer.capabilities.getMaxAnisotropy());
   }
   parse(b) { return new Promise((ok, no) => this.ktx.parse(b, ok, no)); }
+  /** Auf Handys grosse Stufen weglassen und die Kopie im Arbeitsspeicher nach dem Hochladen freigeben */
+  slim(t) {
+    const X = this.q.texMax, m = t.mipmaps; if (X && m?.length > 1) { while (m.length > 1 && Math.max(m[0].width, m[0].height) > X) m.shift(); t.image = { ...t.image, width: m[0].width, height: m[0].height }; }
+    if (this.q.workers) t.onUpdate = () => { for (const x of t.mipmaps ?? []) x.data = null; if (t.image?.close) t.image.close(); t.onUpdate = null; }; return t;
+  }
   /** HDR-Licht und Himmel. Klappt das direkte ASTC-HDR-Format (iPhone, Mac) nicht, wird umgerechnet. */
   async hdr(url) {
     const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`); const b = await r.arrayBuffer();
@@ -112,7 +117,7 @@ export class Materials {
   }
   texture(id, srgb, nor) {
     if (!id) return null;
-    if (!this.tex.has(id)) this.tex.set(id, (nor ? this.jpg(id) : tex(id + '.ktx2').then(b => this.parse(b))).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; }).catch(e => { console.warn('Textur fehlt', id, e); return null; }));
+    if (!this.tex.has(id)) this.tex.set(id, (nor ? this.jpg(id) : tex(id + '.ktx2').then(b => this.parse(b))).then(t => { this.slim(t); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.aniso; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.needsUpdate = true; return t; }).catch(e => { console.warn('Textur fehlt', id, e); return null; }));
     return this.tex.get(id);
   }
   setMap(ctx) { this.ctx = ctx; }                       // {J, envs[], probe, lightmap}

@@ -14,7 +14,7 @@ export class Post {
     this.mips = Array.from({ length: q.bloom ? 6 : 0 }, () => new THREE.WebGLRenderTarget(1, 1, H));
     const V2 = () => new THREE.Vector2();
     this.down = mat(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; uniform float first;
-      vec3 s( vec2 o ) { vec3 c = texture2D( t, vUv + o * px ).rgb; return first > .5 ? c / ( 1. + max( c.r, max( c.g, c.b ) ) * .08 ) : c; }
+      vec3 s( vec2 o ) { vec3 c = texture2D( t, vUv + o * px ).rgb; if ( ! ( dot( c, vec3( 1. ) ) < 3e5 ) ) c = vec3( 0. ); c = max( c, vec3( 0. ) ); return first > .5 ? c / ( 1. + max( c.r, max( c.g, c.b ) ) * .08 ) : c; }
       void main() { vec3 c = s( vec2( 0 ) ) * .125; c += ( s( vec2( -1, -1 ) ) + s( vec2( 1, -1 ) ) + s( vec2( -1, 1 ) ) + s( vec2( 1, 1 ) ) ) * .125; c += ( s( vec2( -2, 0 ) ) + s( vec2( 2, 0 ) ) + s( vec2( 0, -2 ) ) + s( vec2( 0, 2 ) ) ) * .0625; c += ( s( vec2( -2, -2 ) ) + s( vec2( 2, -2 ) ) + s( vec2( -2, 2 ) ) + s( vec2( 2, 2 ) ) ) * .03125; gl_FragColor = vec4( min( c, vec3( 60. ) ), 1. ); }`, { t: null, px: V2(), first: 0 });
     this.up = mat(`varying vec2 vUv; uniform sampler2D t; uniform vec2 px; void main() { vec3 c = vec3( 0 ); for ( int x = -1; x <= 1; x ++ ) for ( int y = -1; y <= 1; y ++ ) c += texture2D( t, vUv + vec2( x, y ) * px ).rgb * ( x == 0 ? 2. : 1. ) * ( y == 0 ? 2. : 1. ); gl_FragColor = vec4( c / 16., 1. ); }`, { t: null, px: V2() }, { blending: THREE.AdditiveBlending, transparent: true });
     this.fin = mat(`varying vec2 vUv; uniform sampler2D t, b; uniform float exposure, bloom, time, vig, grain, sat, contrast, hurt, blind; uniform vec3 tint; uniform vec2 res;
@@ -27,7 +27,7 @@ export class Post {
         float l = dot( c, vec3( .2126, .7152, .0722 ) ); c = pow( max( c, 0. ), vec3( contrast ) ); c = l * ( 1. - sat ) + c * sat;
         c = O * c; c = pow( max( c, 0. ), vec3( 2.2 ) ); return clamp( Si * c, 0., 1. ); }
       float h( vec2 p ) { vec3 q = fract( vec3( p.xyx ) * .1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }
-      void main() { vec2 d = vUv - .5; float r2 = dot( d, d ); vec3 c = texture2D( t, vUv ).rgb;
+      void main() { vec2 d = vUv - .5; float r2 = dot( d, d ); vec3 c = texture2D( t, vUv ).rgb; if ( ! ( dot( c, vec3( 1. ) ) < 3e5 ) ) c = vec3( .2 );   // ungueltige Werte nie weitergeben
         #ifdef CA
           vec2 o = d * r2 * .006; c.r = texture2D( t, vUv - o ).r; c.b = texture2D( t, vUv + o ).b;
         #endif
@@ -40,6 +40,13 @@ export class Post {
         float k = max( ( la + lb + lc + le ) * .03125, .0078125 ), r = 1. / ( min( abs( d.x ), abs( d.y ) ) + k ); d = clamp( d * r, -8., 8. ) * px; vec3 A = .5 * ( texture2D( t, vUv + d * -.16667 ).rgb + texture2D( t, vUv + d * .16667 ).rgb ), B = A * .5 + .25 * ( texture2D( t, vUv - d * .5 ).rgb + texture2D( t, vUv + d * .5 ).rgb ); float lB = L( B ); vec3 o = ( lB < mn || lB > mx ) ? A : B;
         vec3 n = ( a + b + c + e ) * .25; o += clamp( ( m - n ) * .22, -.04, .04 ); gl_FragColor = vec4( o, 1. ); }`, { t: null, px: V2() });
     this.quad = new FullScreenQuad();
+  }
+  /** Aufwendige Schritte weglassen (Rettung, wenn ein Geraet sie nicht schafft) */
+  simple() { if (!this.ao && !this.mips.length) return false; this.ao?.dispose?.(); this.ao = null; for (const m of this.mips) m.dispose(); this.mips = []; return true; }
+  /** Wie unterschiedlich sind die Bildpunkte? Fast 0 = einfarbiges Bild */
+  spread() {
+    const { w, h } = this, a = new Uint8Array(w * 4); let n = 0, s = 0, q = 0; for (let k = 1; k < 8; k++) { this.r.readRenderTargetPixels(this.ldr, 0, h * k >> 3, w, 1, a); for (let i = 0; i < a.length; i += 12) { const v = (a[i] + a[i + 1] + a[i + 2]) / 3; n++; s += v; q += v * v; } }
+    this.r.setRenderTarget(null); return Math.sqrt(Math.max(0, q / n - (s / n) ** 2));
   }
   setSize(w, h) { this.w = w; this.h = h; this.rt.setSize(w, h); this.out.setSize(w, h); this.ldr.setSize(w, h); this.ao?.setSize(w, h); let a = w, b = h; for (const m of this.mips) { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); m.setSize(a, b); } }
   setScene(s, c) { this.scene = s; this.camera = c; if (this.ao) { this.ao.scene = s; this.ao.camera = c; } }

@@ -8,6 +8,15 @@ import { MeshBVH } from 'three-mesh-bvh';
 
 const M4 = () => new THREE.Matrix4();
 
+/** Himmel direkt aus dem Panorama. Als scene.background wuerde three.js daraus einen Wuerfel mit 6 x 2048 x 2048 machen: fast 300 MB. */
+function skyMesh(t, gain) {
+  t.mapping = THREE.UVMapping; t.wrapS = THREE.RepeatWrapping; t.colorSpace = THREE.LinearSRGBColorSpace; t.minFilter = t.magFilter = THREE.LinearFilter; t.generateMipmaps = false; t.needsUpdate = true;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 2), new THREE.ShaderMaterial({ name: 'himmel', side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false, uniforms: { t: { value: t }, gain: { value: gain } },
+    vertexShader: 'varying vec3 d; void main() { d = position; vec4 p = projectionMatrix * vec4( mat3( viewMatrix ) * position, 1. ); gl_Position = p.xyww; }',
+    fragmentShader: 'varying vec3 d; uniform sampler2D t; uniform float gain; void main() { vec3 n = normalize( d ); gl_FragColor = vec4( texture2D( t, vec2( atan( n.z, n.x ) * 0.15915494 + .5, asin( clamp( n.y, -1., 1. ) ) * 0.31830989 + .5 ) ).rgb * gain, 1. ); }' }));
+  m.frustumCulled = false; m.matrixAutoUpdate = false; m.renderOrder = 1; m.userData.sky = 1; return m;
+}
+
 export class World {
   constructor(renderer, materials, q) { this.r = renderer; this.mats = materials; this.q = q; this.scene = new THREE.Scene(); this.dyn = new THREE.Group(); this.time = { value: 0 }; }
 
@@ -26,7 +35,7 @@ export class World {
     const [nx, ny, nz] = J.probe.n, p3 = new THREE.Data3DTexture(this.probeData = new Uint16Array(probe), nx, ny, nz * 6); p3.format = THREE.RGBAFormat; p3.type = THREE.HalfFloatType; p3.minFilter = p3.magFilter = THREE.LinearFilter; p3.unpackAlignment = 1; p3.needsUpdate = true;
     lightmap.colorSpace = THREE.LinearSRGBColorSpace; lightmap.minFilter = lightmap.magFilter = THREE.LinearFilter; lightmap.generateMipmaps = false; lightmap.anisotropy = 4;
     this.mats.clear(); this.mats.setMap({ J, envs, probe: p3, lightmap, time: this.time }); this.envs = envs;
-    if (sky) { sky.mapping = THREE.EquirectangularReflectionMapping; sky.colorSpace = THREE.LinearSRGBColorSpace; sky.minFilter = sky.magFilter = THREE.LinearFilter; this.scene.background = sky; this.scene.backgroundIntensity = J.skyGain; } else this.scene.background = new THREE.Color(0);
+    this.scene.background = new THREE.Color(0); this.sky = sky; if (sky) this.scene.add(skyMesh(sky, J.skyGain ?? 1));
     if (J.fog) this.scene.fog = new THREE.FogExp2(new THREE.Color(...(J.fogColor ?? [.5, .5, .5])), J.fog); else this.scene.fog = null;
     this.gltf = gltf.scene; this.gltf.updateMatrixWorld(true);
     this.parts = new Map(); this.cols = new Map(); const stat = [];
@@ -81,7 +90,7 @@ export class World {
       if (a.shadow && l.isSpotLight && i < this.q.spots) { l.castShadow = true; l.shadow.mapSize.setScalar(Math.min(1024, this.q.shadow / 2)); l.shadow.bias = -.0005; l.shadow.normalBias = .02; l.shadow.radius = 3; l.shadow.camera.near = .15; }
       this.scene.add(l); this.lights.push(l);
     });
-    this.scene.traverse(o => { if (o.material && !o.material.userData.glass) o.material.shadowSide = THREE.DoubleSide; });
+    this.scene.traverse(o => { if (o.material && !o.material.userData.glass && !o.userData.sky) o.material.shadowSide = THREE.DoubleSide; });
   }
 
   buildCollision(stat) {
@@ -101,5 +110,5 @@ export class World {
   }
   /** Schatten nur dort neu zeichnen, wo sich etwas bewegt hat */
   shadows(actors, moved, all) { this.sl ??= (() => { const l = []; this.scene.traverse(o => o.isLight && o.castShadow && l.push(o)); for (const o of l) o.shadow.autoUpdate = false; return l; })(); for (const l of this.sl) if (all || moved && (l.isDirectionalLight || actors.some(a => a.pos.distanceTo(l.position) < 9))) l.shadow.needsUpdate = true; }
-  dispose() { this.scene.traverse(o => { o.geometry?.dispose(); o.shadow?.dispose?.(); o.isInstancedMesh && o.dispose(); }); this.envs?.forEach(e => e.dispose()); const c = this.mats.ctx; c?.probe?.dispose(); c?.lightmap?.dispose(); this.scene.background?.dispose?.(); }
+  dispose() { this.scene.traverse(o => { o.geometry?.dispose(); o.shadow?.dispose?.(); o.isInstancedMesh && o.dispose(); }); this.envs?.forEach(e => e.dispose()); const c = this.mats.ctx; c?.probe?.dispose(); c?.lightmap?.dispose(); this.sky?.dispose(); this.scene.traverse(o => o.userData.sky && o.material.dispose()); }
 }

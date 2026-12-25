@@ -15,7 +15,7 @@ input:not([type=range], [type=checkbox]), select { width: 100%; background: rgba
 #start header { margin-bottom: 26px; } #start h1 { font-size: clamp(42px, 8vw, 84px); } #start header p { color: var(--dim); font-size: 18px; max-width: 46ch; margin-top: 10px; }
 .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; align-items: start; } #lobby .cols { grid-template-columns: 300px 1fr; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 12px; } .card h2 { font-size: 22px; } .card h2 span { color: var(--dim); font-weight: 500; }
-#avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } #avatars button { padding: 0; overflow: hidden; display: grid; min-width: 0; font-size: 13px; color: var(--dim); } #avatars img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #2b251d; } #avatars span { padding: 5px 2px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } [aria-checked=true] { border-color: var(--amber) !important; box-shadow: 0 0 0 2px var(--amber); color: var(--ink) !important; }
+#avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } #avatars button { padding: 0; overflow: hidden; display: flex; flex-direction: column; align-self: start; height: auto; min-width: 0; font-size: 13px; color: var(--dim); } #avatars img { width: 100%; height: auto; flex: none; aspect-ratio: 1; object-fit: cover; display: block; background: #2b251d; } #avatars span { padding: 5px 2px 6px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } [aria-checked=true] { border-color: var(--amber) !important; box-shadow: 0 0 0 2px var(--amber); color: var(--ink) !important; }
 #go { gap: 18px; } .join, .solo { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 14px; } #code { text-transform: uppercase; letter-spacing: .3em; font-weight: 700; } #msg { color: #ffb3a4; min-height: 1.4em; font-size: 15px; }
 #start footer { display: flex; gap: 22px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
 .lh { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; } .lh .row { flex: 0 1 auto; } #lcode { font-size: 64px; letter-spacing: .12em; user-select: text; -webkit-user-select: text; }
@@ -65,7 +65,7 @@ dialog { margin: auto; border: 1px solid var(--line); border-radius: 16px; backg
 body:not(.touch) #dHow .t, body.touch #dHow .k { display: none; }
 #dHow th { width: 36%; }
 /* ---- Menue auf kleinen Bildschirmen ---- */
-html, body { -webkit-touch-callout: none; } button, select, label, a { touch-action: manipulation; }
+html, body { -webkit-touch-callout: none; } * { -webkit-user-select: none; user-select: none; } input:not([type=range], [type=checkbox]), #lcode { -webkit-user-select: text; user-select: text; } button, select, label, a { touch-action: manipulation; }
 @media (max-width: 760px), (max-height: 460px) {
   #menu { padding: calc(env(safe-area-inset-top) + 14px) calc(env(safe-area-inset-right) + 12px) calc(env(safe-area-inset-bottom) + 14px) calc(env(safe-area-inset-left) + 12px); }
   #start header { margin-bottom: 12px; } #start h1 { font-size: clamp(28px, 9.4vw, 44px); white-space: nowrap; } #start header p { font-size: 15px; margin-top: 4px; line-height: 1.35; }
