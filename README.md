@@ -1,5 +1,7 @@
 # Verwandel-Versteck
 
+**Spielen:** https://verwandel-versteck.dinnerboneagg.workers.dev
+
 Verstecken spielen in fotorealistischen Umgebungen, direkt im Browser. Du schaust einen Gegenstand an, speicherst ihn, gehst an einen guten Platz und verwandelst dich. Ein Sucher muss alle finden. **Wer als Letzter gefunden wird, gewinnt.**
 
 ## Spielen

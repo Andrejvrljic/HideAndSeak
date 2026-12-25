@@ -22,8 +22,8 @@ jobs:
           [ -n "$CLOUDFLARE_API_TOKEN" ] || { echo "::error::Das Secret CLOUDFLARE_API_TOKEN fehlt."; fehlt=1; }
           [ -n "$CLOUDFLARE_ACCOUNT_ID" ] || { echo "::error::Das Secret CLOUDFLARE_ACCOUNT_ID fehlt."; fehlt=1; }
           exit $fehlt
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - run: npm install --no-audit --no-fund && npm test
